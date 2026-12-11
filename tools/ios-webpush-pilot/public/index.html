@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar-JO" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103c3c"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/style.css"><title>تذكير المشتريات | تجربة خاصة</title>
+</head><body><main>
+<header><small>EXPLAPP · تجربة خاصة لجهاز واحد</small><h1>تذكير المشتريات</h1><p>اختر موعد التذكير. يمكن أن يصل الإشعار بعد إغلاق التطبيق إذا فعّلت الإذن وظلّ الخادم متصلًا. لا تُرسل أسماء أصنافك أو أسعارها إلى الخادم.</p></header>
+<section aria-labelledby="setup"><h2 id="setup">إعداد التذكير</h2>
+<p id="availability" class="info" role="status">جارٍ التحقق من دعم الإشعارات…</p>
+<form><label for="code">رمز الإعداد الخاص</label><input type="password" id="code" required minlength="24" autocomplete="off" spellcheck="false" dir="ltr">
+<label for="time">وقت التذكير</label><input type="time" id="time" value="20:00" step="60" required>
+<p id="zone"></p><button id="enable" type="submit" disabled>تفعيل التذكير وحفظ الموعد</button>
+<div class="actions"><button id="test" type="button" disabled>إرسال اختبار</button><button id="disable" type="button" disabled>إيقاف التذكير</button></div></form>
+<p id="result" class="info" role="status" aria-atomic="true">لن يُطلب إذن الإشعارات إلا عند الضغط على «تفعيل التذكير».</p>
+</section>
+<footer>تنبيه خاص للموعد المحدد. لا يشغّل الكاميرا أو الموقع في الخلفية.</footer>
+</main><script src="/client.js" defer></script></body></html>
