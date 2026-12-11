@@ -40,7 +40,7 @@ function retryTime(header,now){
   const fromHeader=/^\d{1,9}$/.test(value)?now+Number(value)*1000:Date.parse(value);
   return Number.isFinite(fromHeader)?Math.max(now+60000,fromHeader):now+60000;
 }
-export async function createEngine({load,save,send}){
+export async function createEngine({load,save,send,clock=()=>Date.now()}){
   let state=await load(),queue=Promise.resolve();
   const serial=fn=>{const run=queue.then(fn);queue=run.catch(()=>{});return run;};
   const status=()=>state?{active:true,schedule:{...state.schedule}}:{active:false};
@@ -76,7 +76,7 @@ export async function createEngine({load,save,send}){
       await persist({...state,lastSlot:slot,retryAfterMs:null});
       const result=await deliver(false);
       if(result.kind==='rate-limited'){
-        const at=retryTime(result.retryAfter,now.getTime());
+        const at=retryTime(result.retryAfter,Math.max(now.getTime(),clock()));
         if(dueSlot(state.schedule,new Date(at))===slot){
           await persist({...state,retryAfterMs:at});
           return {kind:'retry-scheduled'};

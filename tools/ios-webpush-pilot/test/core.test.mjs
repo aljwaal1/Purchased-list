@@ -54,7 +54,8 @@ test('payload is an explicit visible notification, generic and navigation cannot
 
 test('backs off after an explicit 429 and retries once across a process restart', async()=>{
   let disk=null,sent=0;
-  const config={load:async()=>structuredClone(disk),save:async x=>{disk=structuredClone(x);},send:async()=>{
+  const config={load:async()=>structuredClone(disk),save:async x=>{disk=structuredClone(x);},
+    clock:()=>Date.parse('2026-12-11T17:30:02Z'),send:async()=>{
     ++sent;
     throw Object.assign(new Error('throttled'),{statusCode:429,headers:{'retry-after':'120'}});
   }};
@@ -73,9 +74,24 @@ test('backs off after an explicit 429 and retries once across a process restart'
 test('does not retry after an ambiguous timeout or an expired retry window', async()=>{
   for(const error of [new Error('ETIMEDOUT'),Object.assign(new Error('throttled'),{statusCode:429,headers:{'retry-after':'1800'}})]){
     let sent=0;
-    const engine=await createEngine({load:async()=>null,save:async()=>{},send:async()=>{++sent;throw error;}});
+    const engine=await createEngine({load:async()=>null,save:async()=>{},
+      clock:()=>Date.parse('2026-12-11T17:30:00Z'),send:async()=>{++sent;throw error;}});
     await engine.enroll({subscription:client,schedule});
     for(const minute of [30,31,34,44,59])await engine.tick(new Date(`2026-12-11T17:${minute}:00Z`));
     assert.equal(sent,1);
   }
+});
+
+test('measures a relative Retry-After from the provider response time, not request time',async()=>{
+  let sent=0;
+  const providerResponse=Date.parse('2026-12-11T17:30:10Z');
+  const engine=await createEngine({load:async()=>null,save:async()=>{},clock:()=>providerResponse,send:async()=>{
+    if(++sent===1)throw Object.assign(new Error('throttled'),{statusCode:429,headers:{'retry-after':'60'}});
+  }});
+  await engine.enroll({subscription:client,schedule});
+  await engine.tick(new Date('2026-12-11T17:30:00Z'));
+  await engine.tick(new Date('2026-12-11T17:31:00Z'));
+  assert.equal(sent,1,'provider cooldown has 10 seconds remaining');
+  await engine.tick(new Date('2026-12-11T17:31:10Z'));
+  assert.equal(sent,2,'retry precisely after cooldown expires');
 });
