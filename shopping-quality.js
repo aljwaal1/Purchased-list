@@ -26,13 +26,13 @@
     return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-');
   }
 
-  function calendarReminder(time, now = new Date(), uid) {
+  function calendarReminder(time, now = new Date(), uid, selected = null) {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
     const [hour, minute] = time.split(':').map(Number);
     // A missing spring-forward time must not turn every future reminder into
     // an event an hour later; start on the first real occurrence instead.
-    let event;
-    for (let i = 0; i < 3; i++) {
+    let event = selected;
+    for (let i = 0; !event && i < 3; i++) {
       const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, hour, minute, 0, 0);
       if (candidate > now && candidate.getHours() === hour && candidate.getMinutes() === minute) {
         event = candidate;
@@ -96,7 +96,18 @@
     return { items, settings, filter };
   }
 
-  const api = Object.freeze({ westernDigits, readNumber, dayKey, calendarReminder, parseBackup });
+  function checkout(items) {
+    let pending = 0, unpriced = 0, amount = 0;
+    for (const item of items) {
+      if (item.done) continue;
+      pending++;
+      if (item.priceKnown === false) unpriced++;
+      else amount += (Number(item.price) || 0) * (Number(item.qty) || 1);
+    }
+    return {pending, unpriced, amount};
+  }
+
+  const api = Object.freeze({ westernDigits, readNumber, dayKey, calendarReminder, parseBackup, checkout });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.shoppingQuality = api;
 })(globalThis);

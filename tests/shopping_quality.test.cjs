@@ -45,3 +45,16 @@ test('backup retains unknown and explicit zero prices, and legacy price stays un
   }
   assert.throws(()=>parseBackup(JSON.stringify({items:[{...item,price:5,priceKnown:false}]})),/نسخة احتياطية غير صالحة/);
 });
+
+test('checkout reports priced and unpriced pending items separately from purchased ones', () => {
+  const {checkout}=require('../shopping-quality.js');
+  const data=[
+    {price:0, qty:1, priceKnown:false},
+    {price:0, qty:1, priceKnown:true},
+    {price:2.5, qty:2},
+    {price:8, qty:2, done:true},
+    {price:0, qty:1, priceKnown:false, done:true},
+  ];
+  assert.deepEqual(checkout(data),{pending:3, unpriced:1, amount:5});
+  assert.deepEqual(checkout([]),{pending:0, unpriced:0, amount:0});
+});

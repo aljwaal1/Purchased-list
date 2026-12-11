@@ -48,14 +48,14 @@ with sync_playwright() as pw:
     try:
         page.get_by_role('button', name='الإعدادات').click()
         page.locator('#reminderTime').fill('17:30')
-        button = page.get_by_role('button', name='تنزيل تذكير التقويم')
+        button = page.get_by_role('button', name='تنزيل ملف التقويم')
         expect(button).to_be_visible(timeout=1000)
         page.evaluate('navigator.serviceWorker.ready')
         context.set_offline(True)
         page.reload()
         page.get_by_role('button', name='الإعدادات').click()
         with page.expect_download() as download:
-            page.get_by_role('button', name='تنزيل تذكير التقويم').click()
+            page.get_by_role('button', name='تنزيل ملف التقويم').click()
         file = download.value.path().read_bytes()
         assert file.startswith(b'BEGIN:VCALENDAR\r\n')
         assert b'RRULE:FREQ=DAILY\r\n' in file

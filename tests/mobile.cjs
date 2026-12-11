@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
  assert.equal(await page.locator('#sumItems').textContent(),'1');
  await page.locator('[data-tab=settings]').click();
  const event=page.waitForEvent('download');
- await page.getByRole('button',{name:'تنزيل تذكير التقويم'}).click();
+ await page.getByRole('button',{name:'تنزيل ملف التقويم'}).click();
  const download=await event;
  assert.equal(download.suggestedFilename(),'shopping-reminder.ics');
  const content=require('node:fs').readFileSync(await download.path(),'utf8');
