@@ -8,6 +8,15 @@ const assert = require('node:assert/strict');
     page.setDefaultTimeout(2500);
     page.on('pageerror', err=>{ throw err; });
     await page.goto(process.env.URL);
+    await page.evaluate(()=>{
+      document.querySelector('button[onclick="openItemModal()"]').click();
+      document.getElementById('itemName').value='اسم';
+      document.getElementById('itemPrice').value='-5';
+      document.querySelector('button[onclick="saveItem()"]').click();
+    });
+    await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'itemPrice');
+    await page.getByRole('button',{name:'إغلاق'}).click();
     await page.getByRole('button',{name:'+ إضافة'}).click();
     await page.locator('#itemName').fill('القائمة الحالية');
     await page.getByRole('button',{name:'حفظ الصنف'}).click();
