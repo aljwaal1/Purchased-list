@@ -66,13 +66,14 @@
     const ids = new Set();
     const items = data.items.map(item => {
       if (!record(item)) return invalid();
-      const { id, created = id, name, qty, price = 0, cat = 'other', note = '', done = false } = item;
+      const { id, created = id, name, qty, price = 0, priceKnown, cat = 'other', note = '', done = false } = item;
       if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || !Number.isSafeInteger(created) || created < 0 ||
           typeof name !== 'string' || !name.trim() || typeof note !== 'string' || typeof done !== 'boolean' ||
           !Number.isFinite(qty) || qty < 1 || !Number.isFinite(price) || price < 0 ||
-          !Number.isFinite(qty * price) || !cats.includes(cat)) return invalid();
+          !Number.isFinite(qty * price) || !cats.includes(cat) ||
+          (priceKnown !== undefined && (typeof priceKnown !== 'boolean' || (!priceKnown && price !== 0)))) return invalid();
       ids.add(id);
-      return { id, created, name, qty, price, cat, note, done };
+      return { id, created, name, qty, price, cat, note, done, ...(priceKnown===undefined?{}:{priceKnown}) };
     });
     if (!Number.isFinite(items.reduce((total,row)=>total+row.qty*row.price,0))) return invalid();
     const incoming = data.settings || {};

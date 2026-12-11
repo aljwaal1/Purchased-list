@@ -36,3 +36,12 @@ test('Backup parser rejects invalid data, unsafe IDs, and duplicate IDs', () => 
   }
   assert.deepEqual(parseBackup(JSON.stringify({items:[item]})), {items:[item], settings:{}, filter:{}});
 });
+
+test('backup retains unknown and explicit zero prices, and legacy price stays unchanged', () => {
+  const { parseBackup } = require('../shopping-quality.js');
+  const item={id:9,created:9,name:'حليب',qty:1,price:0,cat:'dairy',note:'',done:false};
+  for (const extras of [{},{priceKnown:false},{priceKnown:true}]) {
+    assert.deepEqual(parseBackup(JSON.stringify({items:[{...item,...extras}]})).items,[{...item,...extras}]);
+  }
+  assert.throws(()=>parseBackup(JSON.stringify({items:[{...item,price:5,priceKnown:false}]})),/نسخة احتياطية غير صالحة/);
+});

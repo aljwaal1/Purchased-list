@@ -1,6 +1,6 @@
 const CACHE_PREFIX='smart-shopping-pwa-';
-const CACHE_NAME=CACHE_PREFIX+'v6';
-const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js'];
+const CACHE_NAME=CACHE_PREFIX+'v7';
+const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js?pricing=7'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(ASSETS)));
@@ -36,6 +36,7 @@ self.addEventListener('fetch',event=>{
     event.respondWith((async()=>{
       try{
         const network=await fetch(event.request,{cache:'no-store'});
+        if(network.status>=500)throw Error('Service unavailable');
         const cache=await caches.open(CACHE_NAME);
         if(network.ok) await cache.put('./index.html',network.clone());
         return injectSafariMode(network);
