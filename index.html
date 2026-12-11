@@ -56,7 +56,7 @@ button,input,select{min-height:44px}button{border-radius:12px;padding:10px 12px}
 <div class="switchRow"><div><b>تنبيه أثناء فتح الصفحة</b><div class="muted">عند حلول الوقت وتبقى عناصر غير مكتملة، يظهر تذكير داخل التطبيق فقط.</div></div><label class="switch"><input id="reminderEnabled" type="checkbox" aria-label="تنبيه داخل التطبيق" onchange="saveReminderSettings()"><span class="slider"></span></label></div>
 <button class="light" type="button" onclick="testReminder()">تجربة التنبيه داخل التطبيق</button>
 <div id="notificationStatus" class="statusBox" style="margin-top:12px"></div></div>
-<div class="panel"><div class="title"><h3>نسخة احتياطية</h3></div><div class="row"><button onclick="exportData()">تصدير JSON</button><button class="dark" onclick="document.getElementById('importFile').click()">استيراد JSON</button></div><input id="importFile" type="file" accept="application/json" style="display:none" onchange="importData(this.files[0])"></div><div class="panel"><button class="danger" onclick="clearAll()">مسح كل البيانات</button></div>
+<div class="panel"><div class="title"><h3>نسخة احتياطية</h3></div><div class="row"><button onclick="exportData()">تصدير JSON</button><button class="dark" onclick="document.getElementById('importFile').click()">استيراد JSON</button></div><input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importData(this.files[0]); this.value=''"><p id="backupStatus" class="muted" role="status" aria-live="polite">يمكن تصدير قائمة المشتريات واستعادتها من ملف محفوظ على جهازك.</p></div><div class="panel"><button class="danger" onclick="clearAll()">مسح كل البيانات</button></div>
 </section>
 </main>
 <nav class="tabs"><button class="tab active" data-tab="home">الرئيسية</button><button class="tab" data-tab="stats">الإحصائيات</button><button class="tab" data-tab="settings">الإعدادات</button></nav>
@@ -138,8 +138,27 @@ function checkReminder(){
 function scheduleReminderChecks(){clearInterval(reminderTimer);checkReminder();if(state.settings.reminderEnabled)reminderTimer=setInterval(checkReminder,30000)}
 function makeShareText(){let open=state.items.filter(i=>!i.done),done=state.items.filter(i=>i.done),lines=[`🛒 ${state.settings.listName}`,''];if(open.length){lines.push('المطلوب شراؤه:');open.forEach(i=>{let c=cat(i.cat),tot=(+i.price||0)*(+i.qty||1);lines.push(`- ${c.icon} ${i.name} × ${i.qty}${tot?` — ${money(tot)}`:''}${i.note?` — ${i.note}`:''}`)})}else lines.push('كل العناصر مكتملة ✅');if(done.length){lines.push('','تم شراؤه:');done.forEach(i=>lines.push(`✓ ${i.name}`))}lines.push('',`الإجمالي التقريبي: ${money(totals().total)}`);return lines.join('\n')}
 function shareList(){shareTextBox.textContent=makeShareText();shareModal.classList.add('show')}function closeShareModal(){shareModal.classList.remove('show')}async function copyShare(){try{await navigator.clipboard.writeText(makeShareText());toast('تم نسخ القائمة')}catch(e){toast('انسخ النص يدويًا')}}function whatsappShare(){location.href='https://wa.me/?text='+encodeURIComponent(makeShareText())}
-function exportData(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='smart-shopping-backup.json';a.click();URL.revokeObjectURL(url)}
-function importData(file){if(!file)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);state={...def,...data,settings:{...def.settings,...data.settings}};save();location.reload()}catch(e){toast('ملف غير صالح')}};r.readAsText(file)}
+function exportData(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='smart-shopping-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+async function importData(file){
+  if(!file)return;
+  const status=$('backupStatus');
+  let data;
+  try{
+    if(file.size>2*1024*1024)throw new Error();
+    data=shoppingQuality.parseBackup(await file.text());
+  }catch{status.textContent='الملف ليس نسخة احتياطية صالحة. لم تتغير قائمتك الحالية.';return}
+  if(!confirm('تضم النسخة '+data.items.length+' من الأصناف. هل تريد استبدال قائمتك وإعداداتك الحالية؟')){
+    status.textContent='أُلغي الاستيراد. لم تتغير قائمتك الحالية.';return;
+  }
+  const next={items:data.items,settings:{...def.settings,...data.settings},filter:{...def.filter,...data.filter}};
+  try{localStorage.setItem(STORE,JSON.stringify(next))}
+  catch{status.textContent='تعذّر حفظ النسخة على هذا الجهاز. لم تتغير قائمتك الحالية.';return}
+  state=next;
+  listName.value=state.settings.listName;currency.value=state.settings.currency;sortMode.value=state.settings.sortMode;
+  reminderEnabled.checked=state.settings.reminderEnabled;reminderTime.value=state.settings.reminderTime;
+  scheduleReminderChecks();updateNotificationStatus();renderAll();
+  status.textContent='تم استيراد '+state.items.length+' من الأصناف من النسخة المحلية.';
+}
 function clearAll(){if(!confirm('هل تريد مسح كل البيانات؟'))return;state=structuredClone(def);save();location.reload()}
 init();
 </script>

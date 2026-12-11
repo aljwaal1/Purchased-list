@@ -27,3 +27,12 @@ test('skips the nonexistent clock time on the DST transition instead of changing
   const at = new Date(2026, 2, 8, 1, 0);
   assert.match(calendarReminder('02:30', at, 'fixture'), /DTSTART:20260309T023000\r\n/);
 });
+
+test('Backup parser rejects invalid data, unsafe IDs, and duplicate IDs', () => {
+  const { parseBackup } = require('../shopping-quality.js');
+  const item = {id:123, created:123, name:'الحليب', qty:2, price:1.75, cat:'dairy', note:'', done:false};
+  for (const backup of [[], {items:null}, {items:[{...item,id:'1);foo()'}]}, {items:[item,item]}, {items:[{...item,qty:0}]}]) {
+    assert.throws(() => parseBackup(JSON.stringify(backup)), /نسخة احتياطية غير صالحة/);
+  }
+  assert.deepEqual(parseBackup(JSON.stringify({items:[item]})), {items:[item], settings:{}, filter:{}});
+});

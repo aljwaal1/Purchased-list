@@ -22,3 +22,6 @@
 أوامر الاختبار المحلي:
 - TZ=America/New_York node --test tests/shopping_quality.test.cjs
 - CHROMIUM_PATH=/path/to/chromium python3 tests/browser_quality.py (يتطلب Playwright).
+
+### نسخ المشتريات
+يمكن تنزيل نسخة JSON من «الإعدادات». يتحقق التطبيق من بنية النسخة وبياناتها قبل عرض عدد الأصناف وطلب تأكيد استبدال القائمة. لا يرفع التطبيق النسخة إلى أي خادم، ولا يغيّر القائمة المحفوظة إذا رُفض الملف أو أُلغي الاستيراد أو فشل التخزين.

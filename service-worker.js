@@ -1,5 +1,5 @@
 const CACHE_PREFIX='smart-shopping-pwa-';
-const CACHE_NAME=CACHE_PREFIX+'v5';
+const CACHE_NAME=CACHE_PREFIX+'v6';
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js'];
 
 self.addEventListener('install',event=>{

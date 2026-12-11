@@ -52,7 +52,50 @@
     ].join('\r\n');
   }
 
-  const api = Object.freeze({ westernDigits, readNumber, dayKey, calendarReminder });
+  function parseBackup(raw) {
+    const invalid = () => { throw new Error('نسخة احتياطية غير صالحة.'); };
+    if (typeof raw !== 'string' || raw.length > 2000000) return invalid();
+    let data;
+    try { data = JSON.parse(raw); } catch { return invalid(); }
+    const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+    if (!record(data) || !Array.isArray(data.items) || data.items.length > 5000) return invalid();
+    const settings = {}, filter = {};
+    if (data.settings !== undefined && !record(data.settings)) return invalid();
+    if (data.filter !== undefined && !record(data.filter)) return invalid();
+    const cats = ['veg','fruit','meat','dairy','clean','med','bakery','other'];
+    const ids = new Set();
+    const items = data.items.map(item => {
+      if (!record(item)) return invalid();
+      const { id, created = id, name, qty, price = 0, cat = 'other', note = '', done = false } = item;
+      if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || !Number.isSafeInteger(created) || created < 0 ||
+          typeof name !== 'string' || !name.trim() || typeof note !== 'string' || typeof done !== 'boolean' ||
+          !Number.isFinite(qty) || qty < 1 || !Number.isFinite(price) || price < 0 ||
+          !Number.isFinite(qty * price) || !cats.includes(cat)) return invalid();
+      ids.add(id);
+      return { id, created, name, qty, price, cat, note, done };
+    });
+    if (!Number.isFinite(items.reduce((total,row)=>total+row.qty*row.price,0))) return invalid();
+    const incoming = data.settings || {};
+    const validSettings = {
+      listName:s=>typeof s==='string' && !!s.trim(),
+      currency:s=>['د.أ','ر.س','$','د.ع','﷼'].includes(s),
+      sortMode:s=>['newest','category','price','name'].includes(s),
+      reminderEnabled:s=>typeof s==='boolean',
+      reminderTime:s=>typeof s==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s),
+      lastReminderDate:s=>typeof s==='string' && /^(?:\d{4}-\d{2}-\d{2})?$/.test(s)
+    };
+    for (const [key,isValid] of Object.entries(validSettings)) {
+      if (!(key in incoming)) continue;
+      if (!isValid(incoming[key])) return invalid();
+      settings[key] = incoming[key];
+    }
+    const incomingFilter=data.filter || {};
+    if (['all','open','done'].includes(incomingFilter.status)) filter.status=incomingFilter.status;
+    if (['all',...cats].includes(incomingFilter.category)) filter.category=incomingFilter.category;
+    return { items, settings, filter };
+  }
+
+  const api = Object.freeze({ westernDigits, readNumber, dayKey, calendarReminder, parseBackup });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.shoppingQuality = api;
 })(globalThis);
