@@ -51,3 +51,31 @@ test('payload is an explicit visible notification, generic and navigation cannot
   assert.throws(()=>makePayload('http://pwa.example.test'));
   assert.throws(()=>makePayload('https://pwa.example.test/path?q=1'));
 });
+
+test('backs off after an explicit 429 and retries once across a process restart', async()=>{
+  let disk=null,sent=0;
+  const config={load:async()=>structuredClone(disk),save:async x=>{disk=structuredClone(x);},send:async()=>{
+    ++sent;
+    throw Object.assign(new Error('throttled'),{statusCode:429,headers:{'retry-after':'120'}});
+  }};
+  const a=await createEngine(config);
+  await a.enroll({subscription:client,schedule});
+  await a.tick(new Date('2026-12-11T17:30:02Z'));
+  const b=await createEngine(config);
+  await b.tick(new Date('2026-12-11T17:32:01Z'));
+  assert.equal(sent,1,'honor Retry-After even after restart');
+  await Promise.all([b.tick(new Date('2026-12-11T17:32:02Z')),b.tick(new Date('2026-12-11T17:33:00Z'))]);
+  assert.equal(sent,2,'a confirmed rate limit gets one retry, never a loop');
+  await b.tick(new Date('2026-12-11T17:45:00Z'));
+  assert.equal(sent,2,'never deliver after the scheduled grace period');
+});
+
+test('does not retry after an ambiguous timeout or an expired retry window', async()=>{
+  for(const error of [new Error('ETIMEDOUT'),Object.assign(new Error('throttled'),{statusCode:429,headers:{'retry-after':'1800'}})]){
+    let sent=0;
+    const engine=await createEngine({load:async()=>null,save:async()=>{},send:async()=>{++sent;throw error;}});
+    await engine.enroll({subscription:client,schedule});
+    for(const minute of [30,31,34,44,59])await engine.tick(new Date(`2026-12-11T17:${minute}:00Z`));
+    assert.equal(sent,1);
+  }
+});

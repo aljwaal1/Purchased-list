@@ -35,6 +35,11 @@ export function makePayload(origin, isTest=false){
     lang:'ar',dir:'rtl',tag:isTest?'explapp-reminder-test':'explapp-reminder-daily',
     navigate:u.origin+'/' }};
 }
+function retryTime(header,now){
+  const value=typeof header==='string'?header.trim():'';
+  const fromHeader=/^\d{1,9}$/.test(value)?now+Number(value)*1000:Date.parse(value);
+  return Number.isFinite(fromHeader)?Math.max(now+60000,fromHeader):now+60000;
+}
 export async function createEngine({load,save,send}){
   let state=await load(),queue=Promise.resolve();
   const serial=fn=>{const run=queue.then(fn);queue=run.catch(()=>{});return run;};
@@ -43,22 +48,41 @@ export async function createEngine({load,save,send}){
   async function deliver(isTest){
     if(!state)return {kind:'inactive'};
     try{await send(state.subscription,isTest);return {kind:'accepted'};}
-    catch(e){if([404,410].includes(e.statusCode)){await persist(null);return {kind:'expired'};}
+    catch(e){if([404,410].includes(e?.statusCode)){await persist(null);return {kind:'expired'};}
+      if(e?.statusCode===429)return {kind:'rate-limited',retryAfter:e.headers?.['retry-after']};
       return {kind:'unavailable'};}
   }
   return {status,enroll:raw=>serial(async()=>{
       const subscription=validateSubscription(raw?.subscription);
       const schedule=validateTime(raw?.schedule);
       // Editing a reminder cannot send again on a date already claimed.
-      await persist({subscription,schedule,lastSlot:state?.lastSlot??null});
+      await persist({subscription,schedule,lastSlot:state?.lastSlot??null,retryAfterMs:null});
       return status();
     }),disable:()=>serial(async()=>{await persist(null);return status();}),
-    testPush:()=>serial(()=>deliver(true)),tick:(now=new Date())=>serial(async()=>{
+    testPush:()=>serial(async()=>{
+      const result=await deliver(true);
+      return result.kind==='rate-limited'?{kind:'unavailable'}:result;
+    }),tick:(now=new Date())=>serial(async()=>{
       if(!state)return {kind:'inactive'};
       const slot=dueSlot(state.schedule,now);
-      if(!slot||state.lastSlot===slot)return {kind:'not-due'};
-      // Claim before the request. On an ambiguous delivery the reminder is not sent twice.
-      await persist({...state,lastSlot:slot});
-      return deliver(false);
+      if(!slot)return {kind:'not-due'};
+      if(state.lastSlot===slot){
+        if(!Number.isSafeInteger(state.retryAfterMs)||now.getTime()<state.retryAfterMs)return {kind:'not-due'};
+        await persist({...state,retryAfterMs:null}); // Consume the sole retry before sending.
+        const result=await deliver(false);
+        return result.kind==='rate-limited'?{kind:'unavailable'}:result;
+      }
+      // Claim before the request. An ambiguous timeout never causes a second send.
+      await persist({...state,lastSlot:slot,retryAfterMs:null});
+      const result=await deliver(false);
+      if(result.kind==='rate-limited'){
+        const at=retryTime(result.retryAfter,now.getTime());
+        if(dueSlot(state.schedule,new Date(at))===slot){
+          await persist({...state,retryAfterMs:at});
+          return {kind:'retry-scheduled'};
+        }
+        return {kind:'unavailable'};
+      }
+      return result;
     })};
 }

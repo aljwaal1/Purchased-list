@@ -22,7 +22,8 @@ export async function start({env=process.env,sendOverride}={}){
     try{
       const raw=JSON.parse(await readFile(file,'utf8'));
       return {subscription:validateSubscription(raw?.subscription),schedule:validateTime(raw?.schedule),
-        lastSlot:/^\d{4}-\d\d-\d\d$/.test(raw?.lastSlot)?raw.lastSlot:null};
+        lastSlot:/^\d{4}-\d\d-\d\d$/.test(raw?.lastSlot)?raw.lastSlot:null,
+        retryAfterMs:Number.isSafeInteger(raw?.retryAfterMs)?raw.retryAfterMs:null};
     }catch(e){if(e.code==='ENOENT')return null;throw e;}
   },save:async state=>{
     if(!state){await unlink(file).catch(e=>{if(e.code!=='ENOENT')throw e;});return;}
