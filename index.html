@@ -45,7 +45,7 @@ button,input,select{min-height:44px}button{border-radius:12px;padding:10px 12px}
 <div><span class="hero-label">مشترياتك في مكان واحد</span><h1 id="appTitle">قائمتي الذكية</h1><p>رتّب القائمة وتابع مشترياتك.</p></div>
 </header>
 <div class="summary"><div class="card"><div class="ico">🧺</div><div class="lbl">العناصر</div><div class="val" id="sumItems">0</div></div><div class="card"><div class="ico">✅</div><div class="lbl">تم شراؤها</div><div class="val" id="sumDone">0</div></div><div class="card"><div class="ico">💵</div><div class="lbl">الإجمالي</div><div class="val" id="sumTotal">0</div><small id="pricingSummary" class="muted"></small></div><div class="card"><div class="ico">📈</div><div class="lbl">الإنجاز</div><div class="val" id="sumPercent">0%</div></div></div>
-<section id="home" class="active"><div class="dashboard"><div class="panel"><div class="title"><h2>قائمة اليوم</h2><button id="addItem" onclick="openItemModal()">+ إضافة صنف</button></div><div class="progressWrap" role="progressbar" aria-label="نسبة الإنجاز" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress" id="mainProgress"></div></div><div class="toolbar"><input id="searchInput" type="search" aria-label="ابحث عن صنف" placeholder="ابحث عن صنف..." oninput="renderItems()"><button class="light" onclick="shareList()">مشاركة</button></div><div class="chips" id="statusChips"><button class="chip active" data-status="all">الكل</button><button class="chip" data-status="open">غير مكتمل</button><button class="chip" data-status="done">تم الشراء</button></div><div class="chips" id="categoryChips"></div><div class="checkout" id="checkout" aria-live="polite" hidden><strong>المتبقي في القائمة</strong><p id="checkoutSummary"></p></div><div class="items" id="itemsList"></div></div><div><div class="panel"><div class="title"><h3>أكثر التصنيفات</h3></div><div id="categoryBars"></div></div></div></div></section>
+<section id="home" class="active"><div class="dashboard"><div class="panel"><div class="title"><h2>قائمة اليوم</h2><button id="addItem" onclick="openItemModal()">+ إضافة صنف</button></div><div class="progressWrap" role="progressbar" aria-label="نسبة الإنجاز" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress" id="mainProgress"></div></div><div class="toolbar"><input id="searchInput" type="search" aria-label="ابحث عن صنف" placeholder="ابحث عن صنف..." oninput="renderItems()"><button class="light" onclick="shareList()">مشاركة</button></div><div class="chips" id="statusChips"><button class="chip active" data-status="all">الكل</button><button class="chip" data-status="open">غير مكتمل</button><button class="chip" data-status="done">تم الشراء</button></div><div class="chips" id="categoryChips"></div><div class="checkout" id="checkout" aria-live="polite" hidden><strong>المتبقي في القائمة</strong><p id="checkoutSummary"></p></div><div class="checkout" id="deleteUndo" hidden><span role="status" id="deleteUndoStatus"></span> <button id="undoDelete" type="button" class="light" onclick="undoLastDelete()">تراجع عن الحذف</button></div><div class="items" id="itemsList"></div></div><div><div class="panel"><div class="title"><h3>أكثر التصنيفات</h3></div><div id="categoryBars"></div></div></div></div></section>
 <section id="stats"><div class="panel"><div class="title"><h2>الإحصائيات</h2></div><div class="statsGrid"><div class="bigStat"><span class="muted">غير مكتمل</span><b id="openTotal">0</b></div><div class="bigStat"><span class="muted">مكتمل</span><b id="doneTotal">0</b></div><div class="bigStat"><span class="muted">متوسط قيمة الأصناف المسعّرة</span><b id="avgPrice">0</b></div><div class="bigStat"><span class="muted">أكثر تصنيف</span><b id="topCategory">-</b></div></div></div><div class="panel"><div class="title"><h3>توزيع القائمة</h3></div><div id="statsBars"></div></div></section>
 <section id="settings">
 <details class="panel iphoneHelp"><summary>استخدام القائمة من شاشة iPhone الرئيسية</summary><p class="muted">افتح رابط القائمة في Safari، اختر «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». احتفظ بنسخة JSON قبل نقل بياناتك إلى جهاز أو متصفح آخر.</p></details>
@@ -127,7 +127,29 @@ function saveItem(){
   }
   let data={name,qty,price,priceKnown,cat:itemCategory.value,note:itemNote.value.trim()};if(id){Object.assign(state.items.find(i=>i.id===id),data);toast('تم تعديل الصنف ✨')}else{state.items.unshift({id:Date.now(),...data,done:false,created:Date.now()});toast('تمت إضافة الصنف ✅')}save();closeItemModal();renderAll();checkReminder()}
 function editItem(id){clearItemError(itemQty);clearItemError(itemPrice);let i=state.items.find(x=>x.id===id);if(!i)return;modalTitle.textContent='تعديل الصنف';editId.value=i.id;itemName.value=i.name;itemQty.value=i.qty;itemPrice.value=i.priceKnown===false?'':i.price;itemCategory.value=i.cat;itemNote.value=i.note||'';itemModal.classList.add('show')}
-function deleteItem(id){if(!confirm('حذف هذا الصنف؟'))return;state.items=state.items.filter(i=>i.id!==id);save();toast('تم الحذف');renderAll()}
+let deletedItem=null;
+function deleteItem(id){
+  const index=state.items.findIndex(i=>i.id===id);
+  if(index<0||!confirm('حذف هذا الصنف؟'))return;
+  const [item]=state.items.splice(index,1);
+  deletedItem={item,index};
+  save();renderAll();
+  $('deleteUndo').hidden=false;
+  $('deleteUndoStatus').textContent='تم حذف '+item.name+'.';
+  $('undoDelete').focus({preventScroll:true});
+}
+function undoLastDelete(){
+  if(!deletedItem)return;
+  const {item,index}=deletedItem;
+  deletedItem=null;
+  $('deleteUndo').hidden=true;
+  if(!state.items.some(i=>i.id===item.id)){
+    state.items.splice(Math.min(index,state.items.length),0,item);
+    save();renderAll();
+    toast('تمت استعادة الصنف');
+  }
+  $('addItem').focus({preventScroll:true});
+}
 function toggleDone(id){let i=state.items.find(x=>x.id===id);i.done=!i.done;save();toast(i.done?'تم شراء الصنف ✅':'تمت إعادته للقائمة');renderAll()}
 function saveSettings(){state.settings.listName=listName.value.trim()||'قائمتي الذكية';state.settings.currency=currency.value;state.settings.sortMode=sortMode.value;save();toast('تم حفظ الإعدادات');renderAll()}
 function saveReminderSettings(){state.settings.reminderEnabled=reminderEnabled.checked;state.settings.reminderTime=reminderTime.value||'20:00';save();scheduleReminderChecks();updateNotificationStatus();toast(state.settings.reminderEnabled?'تم تشغيل التنبيه داخل الصفحة':'تم إيقاف التنبيه داخل الصفحة')}
