@@ -1,5 +1,5 @@
 const CACHE_PREFIX='smart-shopping-pwa-';
-const CACHE_NAME=CACHE_PREFIX+'v10';
+const CACHE_NAME=CACHE_PREFIX+'v11';
 const ASSETS=['./calendar-reminder.js','./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js?pricing=8'];
 
 self.addEventListener('install',event=>{
