@@ -62,6 +62,11 @@ button,input,select{min-height:44px}button{border-radius:12px;padding:10px 12px}
 <div class="switchRow"><div><b>تنبيه أثناء فتح الصفحة</b><div class="muted">عند حلول الوقت وتبقى عناصر غير مكتملة، يظهر تذكير داخل التطبيق فقط.</div></div><label class="switch"><input id="reminderEnabled" type="checkbox" aria-label="تنبيه داخل التطبيق" onchange="saveReminderSettings()"><span class="slider"></span></label></div>
 <button class="light" type="button" onclick="testReminder()">تجربة التنبيه داخل التطبيق</button>
 <div id="notificationStatus" class="statusBox" style="margin-top:12px"></div></div>
+<details class="panel"><summary>المشتريات المتكررة</summary>
+<p class="muted">احفظ أصناف القائمة كقالب أسبوعي أو شهري. عند حلول الموعد، يضيف الزر الأصناف الناقصة دون حذف المشتريات السابقة أو استبدالها؛ الأسعار تبدأ فارغة.</p>
+<div class="row"><label>التكرار <select id="repeatCadence"><option value="weekly">أسبوعي</option><option value="monthly">شهري</option></select></label><label>أول موعد <input id="repeatStart" type="date"></label></div>
+<div class="row"><button type="button" onclick="saveRepeatPlan()">حفظ القائمة كقالب</button><button type="button" class="dark" id="applyRepeat" onclick="applyRepeatPlan()" disabled>إضافة أصناف الموعد</button><button type="button" class="light" id="clearRepeat" onclick="clearRepeatPlan()" hidden>إلغاء التكرار</button></div>
+<p id="repeatStatus" class="muted" role="status" aria-live="polite"></p></details>
 <div class="panel"><div class="title"><h3>نسخة احتياطية</h3></div><div class="row"><button onclick="exportData()">تصدير JSON</button><button class="dark" onclick="document.getElementById('importFile').click()">استيراد JSON</button></div><input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importData(this.files[0]); this.value=''"><p id="backupStatus" class="muted" role="status" aria-live="polite">يمكن تصدير قائمة المشتريات واستعادتها من ملف محفوظ على جهازك.</p></div><div class="panel"><button class="danger" onclick="clearAll()">مسح كل البيانات</button></div>
 </section>
 </main>
@@ -70,10 +75,11 @@ button,input,select{min-height:44px}button{border-radius:12px;padding:10px 12px}
 <div class="modal" id="shareModal"><div class="modalBox"><div class="title"><h2>مشاركة القائمة</h2><button class="light" onclick="closeShareModal()">إغلاق</button></div><div class="shareBox" id="shareTextBox"></div><div class="row" style="margin-top:12px"><button onclick="copyShare()">نسخ</button><button class="gold" onclick="whatsappShare()">واتساب</button></div></div></div>
 <script src="./shopping-quality.js?pricing=8"></script>
 <script src="calendar-reminder.js"></script>
+<script src="./recurring-list.js"></script>
 <script>
 const STORE='smart_shopping_pwa_v2';
 const cats=[['veg','خضار','🥬','#22c55e'],['fruit','فواكه','🍎','#fb7185'],['meat','لحوم','🥩','#ef4444'],['dairy','ألبان','🥛','#38bdf8'],['clean','منظفات','🧼','#a78bfa'],['med','أدوية','💊','#f59e0b'],['bakery','مخبوزات','🥖','#d97706'],['other','أخرى','✨','#64748b']].map(x=>({id:x[0],name:x[1],icon:x[2],color:x[3]}));
-const def={settings:{listName:'قائمتي الذكية',currency:'د.أ',sortMode:'newest',reminderEnabled:false,reminderTime:'20:00',lastReminderDate:''},filter:{status:'all',category:'all'},items:[]};
+const def={settings:{listName:'قائمتي الذكية',currency:'د.أ',sortMode:'newest',reminderEnabled:false,reminderTime:'20:00',lastReminderDate:''},filter:{status:'all',category:'all'},items:[],repeatPlan:null};
 let state=load();let reminderTimer=null;
 function $(id){return document.getElementById(id)}
 function load(){try{let old=localStorage.getItem('smart_shopping_pwa_v1'),raw=localStorage.getItem(STORE)||old,s=raw?JSON.parse(raw):null;return s?{...def,...s,settings:{...def.settings,...s.settings}}:structuredClone(def)}catch(e){return structuredClone(def)}}
@@ -103,7 +109,7 @@ function visible(){let q=(searchInput?.value||'').trim().toLowerCase(),a=[...sta
 function renderItems(refreshOverview=true){let a=visible();if(!a.length){itemsList.innerHTML='<div class="empty"><div class="emptyIcon">🛍️</div><b>لا توجد عناصر هنا</b><div class="muted">أضف أول صنف أو غيّر البحث والفلترة.</div></div>'}else itemsList.innerHTML=a.map(i=>{let c=cat(i.cat),tot=itemAmount(i);return `<article class="item ${i.done?'done':''}" style="--cat:${c.color}"><button class="check" aria-label="تم الشراء" aria-pressed="${i.done}" onclick="toggleDone(${i.id})">✓</button><div><div class="name">${esc(i.name)}</div><div class="meta"><span class="badge">${c.icon} ${c.name}</span><span class="badge">الكمية: ${i.qty}</span><span class="badge">${i.priceKnown===false?'لم يُحدَّد السعر':money(tot)}</span>${i.note?`<span class="badge">📝 ${esc(i.note)}</span>`:''}</div></div><div class="actions"><button class="iconBtn" aria-label="تعديل الصنف" onclick="editItem(${i.id})">✏️</button><button class="iconBtn" aria-label="حذف الصنف" onclick="deleteItem(${i.id})">🗑️</button></div></article>`}).join('');if(refreshOverview){renderSummary();renderBars();renderStats()}}
 function renderBars(){let stats=cats.map(c=>({c,count:state.items.filter(i=>i.cat===c.id).length})),max=Math.max(1,...stats.map(s=>s.count));categoryBars.innerHTML=stats.filter(s=>s.count).map(s=>`<div class="barRow"><div class="barTop"><span>${s.c.icon} ${s.c.name}</span><span>${s.count}</span></div><div class="bar"><span style="width:${s.count/max*100}%;background:${s.c.color}"></span></div></div>`).join('')||'<div class="muted">لا توجد بيانات بعد.</div>'}
 function renderStats(){let t=totals();openTotal.textContent=money(t.openT);doneTotal.textContent=money(t.doneT);avgPrice.textContent=t.known?money(t.total/t.known):'—';let counts=cats.map(c=>({c,count:state.items.filter(i=>i.cat===c.id).length})).sort((a,b)=>b.count-a.count);topCategory.textContent=counts[0]?.count?counts[0].c.name:'-';let max=Math.max(1,...counts.map(s=>s.count));statsBars.innerHTML=counts.filter(s=>s.count).map(s=>`<div class="barRow"><div class="barTop"><span>${s.c.icon} ${s.c.name}</span><span>${s.count}</span></div><div class="bar"><span style="width:${s.count/max*100}%;background:${s.c.color}"></span></div></div>`).join('')||'<div class="muted">أضف عناصر لتظهر الإحصائيات.</div>'}
-function renderAll(){activate();renderItems()}
+function renderAll(){activate();renderItems();renderRepeatPlan()}
 function openItemModal(){clearItemError(itemQty);clearItemError(itemPrice);modalTitle.textContent='إضافة صنف';editId.value='';itemName.value='';itemQty.value=1;itemPrice.value='';itemCategory.value='other';itemNote.value='';itemModal.classList.add('show');itemName.focus({preventScroll:true})}function closeItemModal(){itemModal.classList.remove('show')}
 function clearItemError(field){
   field.removeAttribute('aria-invalid');
@@ -181,6 +187,33 @@ function checkReminder(){
 function scheduleReminderChecks(){clearInterval(reminderTimer);checkReminder();if(state.settings.reminderEnabled)reminderTimer=setInterval(checkReminder,30000)}
 function makeShareText(){let open=state.items.filter(i=>!i.done),done=state.items.filter(i=>i.done),lines=[`🛒 ${state.settings.listName}`,''];if(open.length){lines.push('المطلوب شراؤه:');open.forEach(i=>{let c=cat(i.cat),tot=itemAmount(i);lines.push(`- ${c.icon} ${i.name} × ${i.qty}${i.priceKnown===false?' — السعر غير محدد':` — ${money(tot)}`}${i.note?` — ${i.note}`:''}`)})}else lines.push('كل العناصر مكتملة ✅');if(done.length){lines.push('','تم شراؤه:');done.forEach(i=>lines.push(`✓ ${i.name}`))}const t=totals();lines.push('',`إجمالي الأصناف المسعّرة: ${t.n&&!t.known?'—':money(t.total)}`);if(t.unpriced)lines.push(`أصناف دون سعر: ${t.unpriced}`);return lines.join('\n')}
 function shareList(){shareTextBox.textContent=makeShareText();shareModal.classList.add('show')}function closeShareModal(){shareModal.classList.remove('show')}async function copyShare(){try{await navigator.clipboard.writeText(makeShareText());toast('تم نسخ القائمة')}catch(e){toast('انسخ النص يدويًا')}}function whatsappShare(){location.href='https://wa.me/?text='+encodeURIComponent(makeShareText())}
+function renderRepeatPlan(message=''){
+  const plan=PurchaseRepeats.normalize(state.repeatPlan), today=shoppingQuality.dayKey(new Date());
+  if(!$('repeatStart').value)$('repeatStart').value=today;
+  $('applyRepeat').disabled=!plan||plan.next>today;
+  $('clearRepeat').hidden=!plan;
+  $('repeatStatus').textContent=message||(!plan?'لا يوجد قالب متكرر حاليًا.':`قالب ${plan.cadence==='weekly'?'أسبوعي':'شهري'}: ${plan.items.length} صنف، الموعد التالي ${plan.next}.`);
+}
+function commitRepeatState(next){
+  try{localStorage.setItem(STORE,JSON.stringify(next))}
+  catch{renderRepeatPlan('تعذّر الحفظ. بقيت القائمة كما هي.');return false}
+  state=next;renderAll();return true;
+}
+function saveRepeatPlan(){
+  const plan=PurchaseRepeats.create(state.items,$('repeatCadence').value,$('repeatStart').value);
+  if(!plan){renderRepeatPlan('أضف صنفًا واختر تاريخًا صالحًا أولًا.');return}
+  if(state.repeatPlan&&!confirm('استبدال القالب المتكرر الحالي؟ لن تتغير القائمة.'))return;
+  commitRepeatState({...state,repeatPlan:plan});
+}
+function applyRepeatPlan(){
+  const result=PurchaseRepeats.addDue(state.repeatPlan,state.items);
+  if(!result){renderRepeatPlan('لا يوجد موعد مستحق أو بلغت القائمة الحد الأقصى.');return}
+  if(commitRepeatState({...state,items:result.items,repeatPlan:result.plan}))
+    renderRepeatPlan(`أُضيف ${result.added} صنف. بقيت الأصناف الموجودة كما هي. الموعد التالي ${result.plan.next}.`);
+}
+function clearRepeatPlan(){
+  if(confirm('إلغاء التكرار؟ لن تُحذف أي مشتريات من القائمة.'))commitRepeatState({...state,repeatPlan:null});
+}
 function exportData(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='smart-shopping-backup.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 async function importData(file){
   if(!file)return;
@@ -188,12 +221,16 @@ async function importData(file){
   let data;
   try{
     if(file.size>2*1024*1024)throw new Error();
-    data=shoppingQuality.parseBackup(await file.text());
+    const raw=await file.text();
+    data=shoppingQuality.parseBackup(raw);
+    const template=JSON.parse(raw).repeatPlan;
+    if(template!=null&&!PurchaseRepeats.normalize(template))throw new Error();
+    data.repeatPlan=PurchaseRepeats.normalize(template);
   }catch{status.textContent='الملف ليس نسخة احتياطية صالحة. لم تتغير قائمتك الحالية.';return}
   if(!confirm('تضم النسخة '+data.items.length+' من الأصناف. هل تريد استبدال قائمتك وإعداداتك الحالية؟')){
     status.textContent='أُلغي الاستيراد. لم تتغير قائمتك الحالية.';return;
   }
-  const next={items:data.items,settings:{...def.settings,...data.settings},filter:{...def.filter,...data.filter}};
+  const next={items:data.items,settings:{...def.settings,...data.settings},filter:{...def.filter,...data.filter},repeatPlan:data.repeatPlan};
   try{localStorage.setItem(STORE,JSON.stringify(next))}
   catch{status.textContent='تعذّر حفظ النسخة على هذا الجهاز. لم تتغير قائمتك الحالية.';return}
   state=next;
