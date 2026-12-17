@@ -36,7 +36,7 @@ button,input,select{min-height:44px}button{border-radius:12px;padding:10px 12px}
 
 .checkout{margin-block:10px;padding:10px 12px;border-radius:12px;background:#e6f5ee;color:#124935;overflow-wrap:anywhere}.checkout p{margin:4px 0 0}.calendar-reminder input{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px}.calendar-reminder button{min-height:44px;min-width:0;max-width:100%}.calendar-reminder :focus-visible{outline:3px solid currentColor;outline-offset:3px}.calendar-reminder button + button{margin-block-start:.5rem}
 </style>
-</head>
+<style>.budgetPanel summary{font-weight:750;cursor:pointer;min-height:44px;padding:8px 0}.budgetPanel #budgetBadge{font-weight:500;font-size:.83rem;margin-inline-start:4px}.budgetPanel .budgetTotals div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.budgetPanel dt{overflow-wrap:anywhere}.budgetPanel dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums}.budgetPanel .budgetActions{margin-top:8px}.budgetPanel input{font-size:16px}.budgetPanel .budgetActions button{min-height:44px}</style></head>
 <body>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <main class="app">
@@ -45,7 +45,17 @@ button,input,select{min-height:44px}button{border-radius:12px;padding:10px 12px}
 <div><span class="hero-label">مشترياتك في مكان واحد</span><h1 id="appTitle">قائمتي الذكية</h1><p>رتّب القائمة وتابع مشترياتك.</p></div>
 </header>
 <div class="summary"><div class="card"><div class="ico">🧺</div><div class="lbl">العناصر</div><div class="val" id="sumItems">0</div></div><div class="card"><div class="ico">✅</div><div class="lbl">تم شراؤها</div><div class="val" id="sumDone">0</div></div><div class="card"><div class="ico">💵</div><div class="lbl">الإجمالي</div><div class="val" id="sumTotal">0</div><small id="pricingSummary" class="muted"></small></div><div class="card"><div class="ico">📈</div><div class="lbl">الإنجاز</div><div class="val" id="sumPercent">0%</div></div></div>
-<section id="home" class="active"><div class="dashboard"><div class="panel"><div class="title"><h2>قائمة اليوم</h2><button id="addItem" onclick="openItemModal()">+ إضافة صنف</button></div><div class="progressWrap" role="progressbar" aria-label="نسبة الإنجاز" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress" id="mainProgress"></div></div><div class="toolbar"><input id="searchInput" type="search" aria-label="ابحث عن صنف" placeholder="ابحث عن صنف..." oninput="renderItems(false)"><button class="light" onclick="shareList()">مشاركة</button></div><div class="chips" id="statusChips"><button class="chip active" data-status="all">الكل</button><button class="chip" data-status="open">غير مكتمل</button><button class="chip" data-status="done">تم الشراء</button></div><div class="chips" id="categoryChips"></div><div class="checkout" id="checkout" aria-live="polite" hidden><strong>المتبقي في القائمة</strong><p id="checkoutSummary"></p></div><div class="checkout" id="deleteUndo" hidden><span role="status" id="deleteUndoStatus"></span> <button id="undoDelete" type="button" class="light" onclick="undoLastDelete()">تراجع عن الحذف</button></div><div class="items" id="itemsList"></div></div><div><div class="panel"><div class="title"><h3>أكثر التصنيفات</h3></div><div id="categoryBars"></div></div></div></div></section>
+<section id="home" class="active"><details class="panel budgetPanel"><summary>ميزانية القائمة <span id="budgetBadge" class="muted"></span></summary>
+<p class="muted">الأرقام تقديرية حسب أسعار القائمة. الأصناف غير المسعّرة لا تُحسب كصفر.</p>
+<dl class="budgetTotals">
+<div><dt>تم شراؤه وفق الأسعار المعروفة</dt><dd id="budgetPaid"></dd></div>
+<div><dt>المتبقي وفق الأسعار المعروفة</dt><dd id="budgetPending"></dd></div>
+<div><dt>الفارق عن الميزانية بعد تقدير القائمة</dt><dd id="budgetGap"></dd></div>
+</dl>
+<p id="budgetUnknown" class="muted"></p>
+<form id="budgetForm"><label for="budgetInput">حد الميزانية <span id="budgetCurrency"></span></label><input id="budgetInput" type="text" inputmode="decimal" maxlength="18" autocomplete="off"><div class="row budgetActions"><button type="submit">حفظ الميزانية</button><button id="clearBudget" class="light" type="button">إزالة الحد</button></div></form>
+<p id="budgetMessage" role="status" class="muted"></p>
+</details><div class="dashboard"><div class="panel"><div class="title"><h2>قائمة اليوم</h2><button id="addItem" onclick="openItemModal()">+ إضافة صنف</button></div><div class="progressWrap" role="progressbar" aria-label="نسبة الإنجاز" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress" id="mainProgress"></div></div><div class="toolbar"><input id="searchInput" type="search" aria-label="ابحث عن صنف" placeholder="ابحث عن صنف..." oninput="renderItems(false)"><button class="light" onclick="shareList()">مشاركة</button></div><div class="chips" id="statusChips"><button class="chip active" data-status="all">الكل</button><button class="chip" data-status="open">غير مكتمل</button><button class="chip" data-status="done">تم الشراء</button></div><div class="chips" id="categoryChips"></div><div class="checkout" id="checkout" aria-live="polite" hidden><strong>المتبقي في القائمة</strong><p id="checkoutSummary"></p></div><div class="checkout" id="deleteUndo" hidden><span role="status" id="deleteUndoStatus"></span> <button id="undoDelete" type="button" class="light" onclick="undoLastDelete()">تراجع عن الحذف</button></div><div class="items" id="itemsList"></div></div><div><div class="panel"><div class="title"><h3>أكثر التصنيفات</h3></div><div id="categoryBars"></div></div></div></div></section>
 <section id="stats"><div class="panel"><div class="title"><h2>الإحصائيات</h2></div><div class="statsGrid"><div class="bigStat"><span class="muted">غير مكتمل</span><b id="openTotal">0</b></div><div class="bigStat"><span class="muted">مكتمل</span><b id="doneTotal">0</b></div><div class="bigStat"><span class="muted">متوسط قيمة الأصناف المسعّرة</span><b id="avgPrice">0</b></div><div class="bigStat"><span class="muted">أكثر تصنيف</span><b id="topCategory">-</b></div></div></div><div class="panel"><div class="title"><h3>توزيع القائمة</h3></div><div id="statsBars"></div></div></section>
 <section id="settings">
 <details class="panel iphoneHelp"><summary>استخدام القائمة من شاشة iPhone الرئيسية</summary><p class="muted">افتح رابط القائمة في Safari، اختر «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». احتفظ بنسخة JSON قبل نقل بياناتك إلى جهاز أو متصفح آخر.</p></details>
@@ -76,10 +86,11 @@ button,input,select{min-height:44px}button{border-radius:12px;padding:10px 12px}
 <script src="./shopping-quality.js?pricing=8"></script>
 <script src="calendar-reminder.js"></script>
 <script src="./recurring-list.js"></script>
+<script src="./shopping-budget.js"></script>
 <script>
 const STORE='smart_shopping_pwa_v2';
 const cats=[['veg','خضار','🥬','#22c55e'],['fruit','فواكه','🍎','#fb7185'],['meat','لحوم','🥩','#ef4444'],['dairy','ألبان','🥛','#38bdf8'],['clean','منظفات','🧼','#a78bfa'],['med','أدوية','💊','#f59e0b'],['bakery','مخبوزات','🥖','#d97706'],['other','أخرى','✨','#64748b']].map(x=>({id:x[0],name:x[1],icon:x[2],color:x[3]}));
-const def={settings:{listName:'قائمتي الذكية',currency:'د.أ',sortMode:'newest',reminderEnabled:false,reminderTime:'20:00',lastReminderDate:''},filter:{status:'all',category:'all'},items:[],repeatPlan:null};
+const def={settings:{listName:'قائمتي الذكية',currency:'د.أ',sortMode:'newest',reminderEnabled:false,reminderTime:'20:00',lastReminderDate:''},filter:{status:'all',category:'all'},items:[],repeatPlan:null,budget:null};
 let state=load();let reminderTimer=null;
 function $(id){return document.getElementById(id)}
 function load(){try{let old=localStorage.getItem('smart_shopping_pwa_v1'),raw=localStorage.getItem(STORE)||old,s=raw?JSON.parse(raw):null;return s?{...def,...s,settings:{...def.settings,...s.settings}}:structuredClone(def)}catch(e){return structuredClone(def)}}
@@ -102,7 +113,34 @@ function totals(){
 function init(){categoryChips.innerHTML='<button class="chip active" data-cat="all">كل التصنيفات</button>'+cats.map(c=>`<button class="chip" data-cat="${c.id}">${c.icon} ${c.name}</button>`).join('');itemCategory.innerHTML=cats.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');document.querySelectorAll('#statusChips .chip').forEach(b=>b.onclick=()=>{state.filter.status=b.dataset.status;activate();renderItems()});document.querySelectorAll('#categoryChips .chip').forEach(b=>b.onclick=()=>{state.filter.category=b.dataset.cat;activate();renderItems()});document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.tab));listName.value=state.settings.listName;currency.value=state.settings.currency;sortMode.value=state.settings.sortMode;reminderEnabled.checked=state.settings.reminderEnabled;reminderTime.value=state.settings.reminderTime;if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminder()});window.addEventListener('focus',checkReminder);scheduleReminderChecks();updateNotificationStatus();renderAll()}
 function activate(){document.querySelectorAll('#statusChips .chip').forEach(b=>b.classList.toggle('active',b.dataset.status===state.filter.status));document.querySelectorAll('#categoryChips .chip').forEach(b=>b.classList.toggle('active',b.dataset.cat===state.filter.category))}
 function showTab(id){document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>{t.classList.remove('active');t.removeAttribute('aria-current')});$(id).classList.add('active');const tab=document.querySelector(`.tab[data-tab="${id}"]`);tab.classList.add('active');tab.setAttribute('aria-current','page');if(id==='settings')updateNotificationStatus();renderAll()}
-function renderSummary(){const c=shoppingQuality.checkout(state.items);$('checkout').hidden=!state.items.length;
+let budgetEditorKey='';
+function renderBudget(){
+ const currency=state.settings.currency;
+ const b=ShoppingBudget.normalize(state.budget),s=ShoppingBudget.compare(state.items,b,currency);
+ const input=$('budgetInput'),k=currency+'|'+s.cap;
+ if(budgetEditorKey!==k){input.value=s.cap??'';budgetEditorKey=k;}
+ $('budgetCurrency').textContent='('+currency+')';
+ $('clearBudget').hidden=!b;
+ const hasPaid=state.items.some(t=>t.done&&t.priceKnown!==false),hasPending=state.items.some(t=>!t.done&&t.priceKnown!==false);
+ $('budgetPaid').textContent=hasPaid&&Number.isFinite(s.paid)?money(s.paid):'—';
+ $('budgetPending').textContent=hasPending&&Number.isFinite(s.pending)?money(s.pending):'—';
+ $('budgetGap').textContent=s.remaining===null||!Number.isFinite(s.remaining)?'—':s.remaining<0?'تجاوز '+money(-s.remaining):money(s.remaining);
+ $('budgetBadge').textContent=s.cap!==null?money(s.cap):b?'عملة مختلفة':'بدون حد';
+ $('budgetUnknown').textContent=(s.unknownPaid||s.unknownPending?'دون سعر: '+s.unknownPaid+' مشتراة و'+s.unknownPending+' متبقية. الفارق تقديري إلى حين إدخال أسعارها. ':'')+
+  (b&&b.currency!==currency?'الحد السابق محفوظ بعملة '+b.currency+' ولم يُحوَّل. يمكن العودة إلى تلك العملة أو تعيين حد جديد.':'');
+}
+function commitBudget(b){
+ const next={...state,budget:b};
+ try{localStorage.setItem(STORE,JSON.stringify(next))}catch{$('budgetMessage').textContent='تعذر الحفظ. لم تتغير الميزانية.';return}
+ state=next;renderBudget();$('budgetMessage').textContent=b?'حُفظت الميزانية.':'أُزيل الحد فقط. لم تتغير المشتريات.';
+}
+$('budgetForm').onsubmit=e=>{
+ e.preventDefault();const raw=$('budgetInput').value.trim(),amount=shoppingQuality.readNumber(raw),currency=state.settings.currency,b=ShoppingBudget.normalize({amount,currency});
+ if(!b){$('budgetMessage').textContent='أدخل مبلغًا موجبًا بدقة لا تتجاوز '+ShoppingBudget.digits(currency)+' منازل عشرية.';return}
+ commitBudget(b);
+};
+$('clearBudget').onclick=()=>commitBudget(null);
+function renderSummary(){renderBudget();const c=shoppingQuality.checkout(state.items);$('checkout').hidden=!state.items.length;
 $('checkoutSummary').textContent=!c.pending?'اكتمل التسوق ✓':c.pending+' صنف · '+(c.pending===c.unpriced?'لا توجد أسعار محددة':money(c.amount)+' للأصناف المسعّرة')+(c.unpriced?' · دون سعر: '+c.unpriced:'');
 let t=totals();appTitle.textContent=state.settings.listName;sumItems.textContent=t.n;sumDone.textContent=t.d;sumTotal.textContent=t.n&&!t.known?'—':money(t.total);$('pricingSummary').textContent=t.unpriced?'غير مسعّر: '+t.unpriced:'';sumPercent.textContent=t.p+'%';mainProgress.style.width=t.p+'%';mainProgress.parentElement.setAttribute('aria-valuenow',t.p)}
 function visible(){let q=(searchInput?.value||'').trim().toLowerCase(),a=[...state.items];if(q)a=a.filter(i=>(i.name+i.note+cat(i.cat).name).toLowerCase().includes(q));if(state.filter.status==='open')a=a.filter(i=>!i.done);if(state.filter.status==='done')a=a.filter(i=>i.done);if(state.filter.category!=='all')a=a.filter(i=>i.cat===state.filter.category);let m=state.settings.sortMode;a.sort((x,y)=>m==='category'?cat(x.cat).name.localeCompare(cat(y.cat).name,'ar'):m==='price'?(y.price*y.qty)-(x.price*x.qty):m==='name'?x.name.localeCompare(y.name,'ar'):y.created-x.created);return a}
@@ -223,14 +261,16 @@ async function importData(file){
     if(file.size>2*1024*1024)throw new Error();
     const raw=await file.text();
     data=shoppingQuality.parseBackup(raw);
-    const template=JSON.parse(raw).repeatPlan;
+    const original=JSON.parse(raw),template=original.repeatPlan;
+    if(original.budget!=null&&!ShoppingBudget.normalize(original.budget))throw new Error();
+    data.budget=ShoppingBudget.normalize(original.budget);
     if(template!=null&&!PurchaseRepeats.normalize(template))throw new Error();
     data.repeatPlan=PurchaseRepeats.normalize(template);
   }catch{status.textContent='الملف ليس نسخة احتياطية صالحة. لم تتغير قائمتك الحالية.';return}
   if(!confirm('تضم النسخة '+data.items.length+' من الأصناف. هل تريد استبدال قائمتك وإعداداتك الحالية؟')){
     status.textContent='أُلغي الاستيراد. لم تتغير قائمتك الحالية.';return;
   }
-  const next={items:data.items,settings:{...def.settings,...data.settings},filter:{...def.filter,...data.filter},repeatPlan:data.repeatPlan};
+  const next={items:data.items,settings:{...def.settings,...data.settings},filter:{...def.filter,...data.filter},repeatPlan:data.repeatPlan,budget:data.budget};
   try{localStorage.setItem(STORE,JSON.stringify(next))}
   catch{status.textContent='تعذّر حفظ النسخة على هذا الجهاز. لم تتغير قائمتك الحالية.';return}
   state=next;
