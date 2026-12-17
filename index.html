@@ -91,13 +91,32 @@ button,input,select{min-height:44px}button{border-radius:12px;padding:10px 12px}
 const STORE='smart_shopping_pwa_v2';
 const cats=[['veg','خضار','🥬','#22c55e'],['fruit','فواكه','🍎','#fb7185'],['meat','لحوم','🥩','#ef4444'],['dairy','ألبان','🥛','#38bdf8'],['clean','منظفات','🧼','#a78bfa'],['med','أدوية','💊','#f59e0b'],['bakery','مخبوزات','🥖','#d97706'],['other','أخرى','✨','#64748b']].map(x=>({id:x[0],name:x[1],icon:x[2],color:x[3]}));
 const def={settings:{listName:'قائمتي الذكية',currency:'د.أ',sortMode:'newest',reminderEnabled:false,reminderTime:'20:00',lastReminderDate:''},filter:{status:'all',category:'all'},items:[],repeatPlan:null,budget:null};
+let storedRaw=null,legacyRaw=null,toastTimer=null;
 let state=load();let reminderTimer=null;
 function $(id){return document.getElementById(id)}
-function load(){try{let old=localStorage.getItem('smart_shopping_pwa_v1'),raw=localStorage.getItem(STORE)||old,s=raw?JSON.parse(raw):null;return s?{...def,...s,settings:{...def.settings,...s.settings}}:structuredClone(def)}catch(e){return structuredClone(def)}}
-function save(){localStorage.setItem(STORE,JSON.stringify(state))}
+function load(){
+ try{
+  storedRaw=localStorage.getItem(STORE);
+  legacyRaw=storedRaw===null?localStorage.getItem('smart_shopping_pwa_v1'):null;
+  const raw=storedRaw??legacyRaw, old=raw?JSON.parse(raw):null;
+  return old?{...def,...old,settings:{...def.settings,...old.settings}}:structuredClone(def);
+ }catch{return structuredClone(def)}
+}
+function commitState(next,report=toast){
+ try{
+  // Refuse a stale snapshot rather than replacing a newer list from another window.
+  if(localStorage.getItem(STORE)!==storedRaw||
+      (storedRaw===null&&localStorage.getItem('smart_shopping_pwa_v1')!==legacyRaw)){
+   report('تغيّرت القائمة في نافذة أخرى. انسخ أي تعديل غير محفوظ، ثم أعد فتح الصفحة.');return false;
+  }
+  const raw=JSON.stringify(next);
+  localStorage.setItem(STORE,raw);
+  storedRaw=raw;state=next;return true;
+ }catch{report('تعذّر حفظ التغيير على هذا الجهاز. بقيت القائمة المحفوظة كما هي.');return false}
+}
 function cat(id){return cats.find(c=>c.id===id)||cats.at(-1)}
 function money(v){return (Number(v)||0).toLocaleString('en-US',{maximumFractionDigits:['د.أ','د.ع'].includes(state.settings.currency)?3:2})+' '+state.settings.currency}
-function toast(m){let t=$('toast');t.innerHTML=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),4000)}
 function esc(s=''){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
 function itemAmount(item){return (Number(item.price)||0)*(Number(item.qty)||1)}
 function totals(){
@@ -131,8 +150,8 @@ function renderBudget(){
 }
 function commitBudget(b){
  const next={...state,budget:b};
- try{localStorage.setItem(STORE,JSON.stringify(next))}catch{$('budgetMessage').textContent='تعذر الحفظ. لم تتغير الميزانية.';return}
- state=next;renderBudget();$('budgetMessage').textContent=b?'حُفظت الميزانية.':'أُزيل الحد فقط. لم تتغير المشتريات.';
+ if(!commitState(next,message=>{$('budgetMessage').textContent=message}))return;
+ renderBudget();$('budgetMessage').textContent=b?'حُفظت الميزانية.':'أُزيل الحد فقط. لم تتغير المشتريات.';
 }
 $('budgetForm').onsubmit=e=>{
  e.preventDefault();const raw=$('budgetInput').value.trim(),amount=shoppingQuality.readNumber(raw),currency=state.settings.currency,b=ShoppingBudget.normalize({amount,currency});
@@ -169,15 +188,28 @@ function saveItem(){
   if(!Number.isFinite(qty*price+state.items.reduce((sum,item)=>item.id===id?sum:sum+itemAmount(item),0))){
     itemPrice.focus();return toast('القيمة أكبر من الحد المدعوم.');
   }
-  let data={name,qty,price,priceKnown,cat:itemCategory.value,note:itemNote.value.trim()};if(id){Object.assign(state.items.find(i=>i.id===id),data);toast('تم تعديل الصنف ✨')}else{state.items.unshift({id:Date.now(),...data,done:false,created:Date.now()});toast('تمت إضافة الصنف ✅')}save();closeItemModal();renderAll();checkReminder()}
+  const data={name,qty,price,priceKnown,cat:itemCategory.value,note:itemNote.value.trim()};
+  let items;
+  if(id){
+    if(!state.items.some(item=>item.id===id))return toast('الصنف لم يعد في القائمة.');
+    items=state.items.map(item=>item.id===id?{...item,...data}:item);
+  }else{
+    const created=Date.now(),used=new Set(state.items.map(item=>item.id));
+    let nextId=created;while(used.has(nextId))nextId++;
+    items=[{id:nextId,...data,done:false,created},...state.items];
+  }
+  if(!commitState({...state,items}))return;
+  toast(id?'تم تعديل الصنف ✨':'تمت إضافة الصنف ✅');closeItemModal();renderAll();checkReminder();
+}
 function editItem(id){clearItemError(itemQty);clearItemError(itemPrice);let i=state.items.find(x=>x.id===id);if(!i)return;modalTitle.textContent='تعديل الصنف';editId.value=i.id;itemName.value=i.name;itemQty.value=i.qty;itemPrice.value=i.priceKnown===false?'':i.price;itemCategory.value=i.cat;itemNote.value=i.note||'';itemModal.classList.add('show')}
 let deletedItem=null;
 function deleteItem(id){
   const index=state.items.findIndex(i=>i.id===id);
   if(index<0||!confirm('حذف هذا الصنف؟'))return;
-  const [item]=state.items.splice(index,1);
+  const item=state.items[index],items=state.items.filter((_,position)=>position!==index);
+  if(!commitState({...state,items}))return;
   deletedItem={item,index};
-  save();renderAll();
+  renderAll();
   $('deleteUndo').hidden=false;
   $('deleteUndoStatus').textContent='تم حذف '+item.name+'.';
   $('undoDelete').focus({preventScroll:true});
@@ -185,18 +217,29 @@ function deleteItem(id){
 function undoLastDelete(){
   if(!deletedItem)return;
   const {item,index}=deletedItem;
+  if(!state.items.some(i=>i.id===item.id)){
+    const items=state.items.slice();
+    items.splice(Math.min(index,items.length),0,item);
+    if(!commitState({...state,items}))return;
+    renderAll();toast('تمت استعادة الصنف');
+  }
   deletedItem=null;
   $('deleteUndo').hidden=true;
-  if(!state.items.some(i=>i.id===item.id)){
-    state.items.splice(Math.min(index,state.items.length),0,item);
-    save();renderAll();
-    toast('تمت استعادة الصنف');
-  }
   $('addItem').focus({preventScroll:true});
 }
-function toggleDone(id){let i=state.items.find(x=>x.id===id);i.done=!i.done;save();toast(i.done?'تم شراء الصنف ✅':'تمت إعادته للقائمة');renderAll()}
-function saveSettings(){state.settings.listName=listName.value.trim()||'قائمتي الذكية';state.settings.currency=currency.value;state.settings.sortMode=sortMode.value;save();toast('تم حفظ الإعدادات');renderAll()}
-function saveReminderSettings(){state.settings.reminderEnabled=reminderEnabled.checked;state.settings.reminderTime=reminderTime.value||'20:00';save();scheduleReminderChecks();updateNotificationStatus();toast(state.settings.reminderEnabled?'تم تشغيل التنبيه داخل الصفحة':'تم إيقاف التنبيه داخل الصفحة')}
+function toggleDone(id){
+  const item=state.items.find(x=>x.id===id);if(!item)return;
+  const done=!item.done,items=state.items.map(x=>x===item?{...x,done}:x);
+  if(commitState({...state,items})){toast(done?'تم شراء الصنف ✅':'تمت إعادته للقائمة');renderAll()}
+}
+function saveSettings(){
+  const settings={...state.settings,listName:listName.value.trim()||'قائمتي الذكية',currency:currency.value,sortMode:sortMode.value};
+  if(commitState({...state,settings})){toast('تم حفظ الإعدادات');renderAll()}
+}
+function saveReminderSettings(){
+  const settings={...state.settings,reminderEnabled:reminderEnabled.checked,reminderTime:reminderTime.value||'20:00'};
+  if(commitState({...state,settings})){scheduleReminderChecks();updateNotificationStatus();toast(settings.reminderEnabled?'تم تشغيل التنبيه داخل الصفحة':'تم إيقاف التنبيه داخل الصفحة')}
+}
 function updateNotificationStatus(){
   if(!notificationStatus)return;
   const open=state.items.filter(i=>!i.done).length;
@@ -220,7 +263,10 @@ function downloadShoppingCalendar(event){
 function checkReminder(){
   if(!state.settings.reminderEnabled||!state.items.some(i=>!i.done)||document.visibilityState==='hidden')return;
   const now=new Date(),today=shoppingQuality.dayKey(now),current=now.toTimeString().slice(0,5);
-  if(current>=state.settings.reminderTime&&state.settings.lastReminderDate!==today){state.settings.lastReminderDate=today;save();sendReminder(false)}
+  if(current>=state.settings.reminderTime&&state.settings.lastReminderDate!==today){
+    const settings={...state.settings,lastReminderDate:today};
+    if(commitState({...state,settings},()=>{}))sendReminder(false);
+  }
 }
 function scheduleReminderChecks(){clearInterval(reminderTimer);checkReminder();if(state.settings.reminderEnabled)reminderTimer=setInterval(checkReminder,30000)}
 function makeShareText(){let open=state.items.filter(i=>!i.done),done=state.items.filter(i=>i.done),lines=[`🛒 ${state.settings.listName}`,''];if(open.length){lines.push('المطلوب شراؤه:');open.forEach(i=>{let c=cat(i.cat),tot=itemAmount(i);lines.push(`- ${c.icon} ${i.name} × ${i.qty}${i.priceKnown===false?' — السعر غير محدد':` — ${money(tot)}`}${i.note?` — ${i.note}`:''}`)})}else lines.push('كل العناصر مكتملة ✅');if(done.length){lines.push('','تم شراؤه:');done.forEach(i=>lines.push(`✓ ${i.name}`))}const t=totals();lines.push('',`إجمالي الأصناف المسعّرة: ${t.n&&!t.known?'—':money(t.total)}`);if(t.unpriced)lines.push(`أصناف دون سعر: ${t.unpriced}`);return lines.join('\n')}
@@ -233,9 +279,8 @@ function renderRepeatPlan(message=''){
   $('repeatStatus').textContent=message||(!plan?'لا يوجد قالب متكرر حاليًا.':`قالب ${plan.cadence==='weekly'?'أسبوعي':'شهري'}: ${plan.items.length} صنف، الموعد التالي ${plan.next}.`);
 }
 function commitRepeatState(next){
-  try{localStorage.setItem(STORE,JSON.stringify(next))}
-  catch{renderRepeatPlan('تعذّر الحفظ. بقيت القائمة كما هي.');return false}
-  state=next;renderAll();return true;
+  if(!commitState(next,renderRepeatPlan))return false;
+  renderAll();return true;
 }
 function saveRepeatPlan(){
   const plan=PurchaseRepeats.create(state.items,$('repeatCadence').value,$('repeatStart').value);
@@ -271,15 +316,14 @@ async function importData(file){
     status.textContent='أُلغي الاستيراد. لم تتغير قائمتك الحالية.';return;
   }
   const next={items:data.items,settings:{...def.settings,...data.settings},filter:{...def.filter,...data.filter},repeatPlan:data.repeatPlan,budget:data.budget};
-  try{localStorage.setItem(STORE,JSON.stringify(next))}
-  catch{status.textContent='تعذّر حفظ النسخة على هذا الجهاز. لم تتغير قائمتك الحالية.';return}
-  state=next;
+  if(!commitState(next,message=>{status.textContent=message}))return;
+  deletedItem=null;$('deleteUndo').hidden=true;
   listName.value=state.settings.listName;currency.value=state.settings.currency;sortMode.value=state.settings.sortMode;
   reminderEnabled.checked=state.settings.reminderEnabled;reminderTime.value=state.settings.reminderTime;
   scheduleReminderChecks();updateNotificationStatus();renderAll();
   status.textContent='تم استيراد '+state.items.length+' من الأصناف من النسخة المحلية.';
 }
-function clearAll(){if(!confirm('هل تريد مسح كل البيانات؟'))return;state=structuredClone(def);save();location.reload()}
+function clearAll(){if(confirm('هل تريد مسح كل البيانات؟')&&commitState(structuredClone(def)))location.reload()}
 init();
 </script>
 </body>

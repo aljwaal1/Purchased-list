@@ -1,5 +1,5 @@
 const CACHE_PREFIX='smart-shopping-pwa-';
-const CACHE_NAME=CACHE_PREFIX+'v14-budget';
+const CACHE_NAME=CACHE_PREFIX+'v15-storage-guard';
 const ASSETS=['./calendar-reminder.js','./recurring-list.js','./shopping-budget.js','./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js?pricing=8'];
 
 self.addEventListener('install',event=>{
