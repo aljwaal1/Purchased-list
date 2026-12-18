@@ -1,17 +1,15 @@
 const CACHE_PREFIX='smart-shopping-pwa-';
-const CACHE_NAME=CACHE_PREFIX+'v15-storage-guard';
-const ASSETS=['./calendar-reminder.js','./recurring-list.js','./shopping-budget.js','./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js?pricing=8'];
+const CACHE_NAME=CACHE_PREFIX+'v16-foundation';
+const ASSETS=['./calendar-reminder.js','./recurring-list.js','./shopping-budget.js','./','./index.html','./explapp-base.v1.css', './explapp-ui.v1.mjs','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js?pricing=8'];
 
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(ASSETS)));
-  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{
   event.waitUntil(
-    caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE_NAME).map(key=>caches.delete(key))))
+    caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim())
   );
-  self.clients.claim();
 });
 
 async function injectSafariMode(response){
