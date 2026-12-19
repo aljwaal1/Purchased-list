@@ -21,6 +21,7 @@ const assert = require('node:assert/strict');
     await page.locator('#itemName').fill('القائمة الحالية');
     await page.getByRole('button',{name:'حفظ الصنف'}).click();
     await page.getByRole('button',{name:'الإعدادات'}).click();
+    await page.locator("#backupMode").selectOption("replace");
     const item={id:123,created:123,name:'صنف مستعاد',qty:2,price:8,cat:'dairy',note:'',done:false};
     const upload=data=>page.locator('#importFile').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
     const status=pattern=>page.waitForFunction(p=>new RegExp(p).test(document.getElementById('backupStatus')?.textContent||''),pattern);

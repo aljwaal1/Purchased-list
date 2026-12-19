@@ -1,6 +1,6 @@
 const CACHE_PREFIX='smart-shopping-pwa-';
-const CACHE_NAME=CACHE_PREFIX+'v16-foundation';
-const ASSETS=['./calendar-reminder.js','./recurring-list.js','./shopping-budget.js','./','./index.html','./explapp-base.v1.css', './explapp-ui.v1.mjs','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js?pricing=8'];
+const CACHE_NAME=CACHE_PREFIX+'v17-ios-backup-merge';
+const ASSETS=['./calendar-reminder.js','./recurring-list.js','./shopping-budget.js','./','./index.html','./explapp-base.v1.css', './explapp-ui.v1.mjs','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js?pricing=9'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));

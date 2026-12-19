@@ -87,13 +87,13 @@ body.explapp-shell{padding:0}
 <div class="row"><label>التكرار <select id="repeatCadence"><option value="weekly">أسبوعي</option><option value="monthly">شهري</option></select></label><label>أول موعد <input id="repeatStart" type="date"></label></div>
 <div class="row"><button type="button" onclick="saveRepeatPlan()">حفظ القائمة كقالب</button><button type="button" class="dark" id="applyRepeat" onclick="applyRepeatPlan()" disabled>إضافة أصناف الموعد</button><button type="button" class="light" id="clearRepeat" onclick="clearRepeatPlan()" hidden>إلغاء التكرار</button></div>
 <p id="repeatStatus" class="muted" role="status" aria-live="polite"></p></details>
-<div class="panel"><div class="title"><h3>نسخة احتياطية</h3></div><div class="row"><button onclick="exportData()">تصدير JSON</button><button class="dark" onclick="document.getElementById('importFile').click()">استيراد JSON</button></div><input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importData(this.files[0]); this.value=''"><p id="backupStatus" class="muted" role="status" aria-live="polite">يمكن تصدير قائمة المشتريات واستعادتها من ملف محفوظ على جهازك.</p></div><div class="panel"><button class="danger" onclick="clearAll()">مسح كل البيانات</button></div>
+<div class="panel"><div class="title"><h3>نسخة احتياطية</h3></div><div class="row"><button onclick="exportData()">تصدير JSON</button><button class="dark" onclick="document.getElementById('importFile').click()">استيراد JSON</button></div><label for="backupMode">طريقة الاستيراد</label><select id="backupMode"><option value="merge">دمج الأصناف مع قائمتي</option><option value="replace">استبدال القائمة والإعدادات بالكامل</option></select><input id="importFile" type="file" accept="application/json,.json" style="display:none" onchange="importData(this.files[0]); this.value=''"><p id="backupStatus" class="muted" role="status" aria-live="polite">الدمج يبقي قائمتك وإعداداتك ويضيف الأصناف المختلفة. الاستبدال يستعيد النسخة كاملة.</p></div><div class="panel"><button class="danger" onclick="clearAll()">مسح كل البيانات</button></div>
 </section>
 </main>
 <nav class="tabs explapp-bottom-bar" aria-label="أقسام القائمة"><button class="tab active" data-tab="home" aria-current="page">الرئيسية</button><button class="tab" data-tab="stats">الإحصائيات</button><button class="tab" data-tab="settings">الإعدادات</button></nav>
 <div class="modal" id="itemModal"><div class="modalBox"><div class="title"><h2 id="modalTitle">إضافة صنف</h2><button class="light" onclick="closeItemModal()">إغلاق</button></div><input type="hidden" id="editId"><div class="field"><label for="itemName">اسم الصنف</label><input id="itemName" placeholder="مثلاً: خبز، حليب، تفاح"></div><div class="row"><div class="field"><label for="itemQty">الكمية</label><input id="itemQty" inputmode="decimal" type="text" dir="ltr" value="1" aria-describedby="itemQtyError" oninput="clearItemError(this)"><small class="field-warning" id="itemQtyError" hidden>أدخل كمية صحيحة لا تقل عن 1.</small></div><div class="field"><label for="itemPrice">سعر الوحدة التقريبي</label><input id="itemPrice" inputmode="decimal" type="text" dir="ltr" placeholder="مثال: 12.50" aria-describedby="itemPriceError" oninput="clearItemError(this)"><small class="field-warning" id="itemPriceError" hidden>أدخل سعرًا غير سالب؛ مثال 12.50. اتركه فارغًا إن لم تعرفه.</small></div></div><div class="field"><label for="itemCategory">التصنيف</label><select id="itemCategory"></select></div><div class="field"><label for="itemNote">ملاحظات</label><textarea id="itemNote" placeholder="اختياري"></textarea></div><button onclick="saveItem()">حفظ الصنف</button></div></div>
 <div class="modal" id="shareModal"><div class="modalBox"><div class="title"><h2>مشاركة القائمة</h2><button class="light" onclick="closeShareModal()">إغلاق</button></div><div class="shareBox" id="shareTextBox"></div><div class="row" style="margin-top:12px"><button onclick="copyShare()">نسخ</button><button class="gold" onclick="whatsappShare()">واتساب</button></div></div></div>
-<script src="./shopping-quality.js?pricing=8"></script>
+<script src="./shopping-quality.js?pricing=9"></script>
 <script src="calendar-reminder.js"></script>
 <script src="./recurring-list.js"></script>
 <script src="./shopping-budget.js"></script>
@@ -318,6 +318,7 @@ function exportData(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'ap
 async function importData(file){
   if(!file)return;
   const status=$('backupStatus');
+  const merge=$('backupMode').value!=='replace';
   let data;
   try{
     if(file.size>2*1024*1024)throw new Error();
@@ -329,6 +330,19 @@ async function importData(file){
     if(template!=null&&!PurchaseRepeats.normalize(template))throw new Error();
     data.repeatPlan=PurchaseRepeats.normalize(template);
   }catch{status.textContent='الملف ليس نسخة احتياطية صالحة. لم تتغير قائمتك الحالية.';return}
+  if(merge){
+    let plan;
+    try {plan=shoppingQuality.planBackupMerge(state.items,data.items,{currentCurrency:state.settings.currency,incomingCurrency:data.settings.currency})}
+    catch(error){status.textContent=error.message+' لم تتغير قائمتك الحالية.';return}
+    if(!plan.added){status.textContent='لا أصناف جديدة. تم تجاوز '+plan.skipped+' مكررًا.';return;}
+    if(!confirm('إضافة '+plan.added+' صنف وتجاوز '+plan.skipped+' مكررًا دون استبدال القائمة وإعداداتها؟')){
+      status.textContent='أُلغي الدمج. لم تتغير قائمتك الحالية.';return;
+    }
+    if(!commitState({...state,items:plan.items},message=>{status.textContent=message}))return;
+    renderAll();
+    status.textContent='تم دمج '+plan.added+' صنف وتجاوز '+plan.skipped+' مكررًا.';
+    return;
+  }
   if(!confirm('تضم النسخة '+data.items.length+' من الأصناف. هل تريد استبدال قائمتك وإعداداتك الحالية؟')){
     status.textContent='أُلغي الاستيراد. لم تتغير قائمتك الحالية.';return;
   }

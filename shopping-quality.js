@@ -96,6 +96,41 @@
     return { items, settings, filter };
   }
 
+  function planBackupMerge(current, incoming, { currentCurrency, incomingCurrency, limit = 5000 } = {}) {
+    // Compare the complete item content, not names alone: status, quantities,
+    // pricing and notes are meaningful. Count matches so duplicates deliberately
+    // present in a single backup are retained once, not multiplied on re-import.
+    const key = item => JSON.stringify([item.name.normalize('NFC').trim(), item.qty, item.price,
+      item.priceKnown !== false, item.cat, (item.note ?? '').normalize('NFC').trim(), item.done]);
+    const remaining = new Map();
+    for (const item of current) {
+      const k = key(item);
+      remaining.set(k, (remaining.get(k) || 0) + 1);
+    }
+    const ids = new Set(current.map(item => item.id));
+    const reserved = new Set([...ids, ...incoming.map(item => item.id)]);
+    const items = [...current];
+    let skipped = 0, nextId = 1;
+    for (const item of incoming) {
+      const k = key(item), count = remaining.get(k) || 0;
+      if (count) { remaining.set(k, count - 1); skipped++; continue; }
+      if (item.price > 0 && currentCurrency && incomingCurrency !== currentCurrency)
+        throw Error('لا يمكن دمج أسعار بعملة مختلفة أو غير مذكورة.');
+      let id = item.id;
+      if (ids.has(id)) {
+        while (reserved.has(nextId)) nextId++;
+        id = nextId++;
+        reserved.add(id);
+      }
+      ids.add(id);
+      items.push({ ...item, id });
+      if (items.length > limit) throw Error('يتجاوز الدمج الحد الأقصى للأصناف.');
+    }
+    if (!Number.isFinite(items.reduce((sum,item)=>sum+item.qty*item.price,0)))
+      throw Error('يتجاوز مبلغ الدمج الحد المدعوم.');
+    return { items, added: items.length-current.length, skipped };
+  }
+
   function checkout(items) {
     let pending = 0, unpriced = 0, amount = 0;
     for (const item of items) {
@@ -107,7 +142,7 @@
     return {pending, unpriced, amount};
   }
 
-  const api = Object.freeze({ westernDigits, readNumber, dayKey, calendarReminder, parseBackup, checkout });
+  const api = Object.freeze({ westernDigits, readNumber, dayKey, calendarReminder, parseBackup, planBackupMerge, checkout });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.shoppingQuality = api;
 })(globalThis);
