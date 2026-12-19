@@ -1,0 +1,19 @@
+{
+  "name": "Purchased-list",
+  "manifest": "manifest.json",
+  "worker": "service-worker.js",
+  "files": [
+    "calendar-reminder.js",
+    "explapp-base.v1.css",
+    "explapp-ui.v1.mjs",
+    "icon-192.png",
+    "icon-512.png",
+    "index.html",
+    "manifest.json",
+    "recurring-list.js",
+    "safari-mode.js",
+    "service-worker.js",
+    "shopping-budget.js",
+    "shopping-quality.js"
+  ]
+}
