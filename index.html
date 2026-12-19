@@ -45,6 +45,10 @@ body.explapp-shell{padding:0}
 .explapp-shell .tabs .tab.active{background:#d9fbf6;color:#0f766e}
 .explapp-shell .check,.explapp-shell .iconBtn{min-width:44px;min-height:44px}
 .explapp-shell .fab{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+#batchItems{margin:12px 0;padding:12px;border:1px solid var(--line,#64748b);border-radius:14px}
+#batchItems summary{cursor:pointer;min-height:44px;align-content:center;font-weight:700}
+#batchItems textarea{width:100%;font-size:16px}#batchPreview{max-height:9rem;overflow:auto;padding-inline-start:1.5rem}
+#batchItems [role="status"]{min-height:1.3em;margin-block:.5rem}
 </style>
 <style>.budgetPanel summary{font-weight:750;cursor:pointer;min-height:44px;padding:8px 0}.budgetPanel #budgetBadge{font-weight:500;font-size:.83rem;margin-inline-start:4px}.budgetPanel .budgetTotals div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.budgetPanel dt{overflow-wrap:anywhere}.budgetPanel dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums}.budgetPanel .budgetActions{margin-top:8px}.budgetPanel input{font-size:16px}.budgetPanel .budgetActions button{min-height:44px}</style></head>
 <body class="explapp-shell" data-explapp-theme="light">
@@ -65,7 +69,16 @@ body.explapp-shell{padding:0}
 <p id="budgetUnknown" class="muted"></p>
 <form id="budgetForm"><label for="budgetInput">حد الميزانية <span id="budgetCurrency"></span></label><input id="budgetInput" type="text" inputmode="decimal" maxlength="18" autocomplete="off"><div class="row budgetActions"><button type="submit">حفظ الميزانية</button><button id="clearBudget" class="light" type="button">إزالة الحد</button></div></form>
 <p id="budgetMessage" role="status" class="muted"></p>
-</details><div class="dashboard"><div class="panel"><div class="title"><h2>قائمة اليوم</h2><button id="addItem" onclick="openItemModal()">+ إضافة صنف</button></div><div class="progressWrap" role="progressbar" aria-label="نسبة الإنجاز" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress" id="mainProgress"></div></div><div class="toolbar"><input id="searchInput" type="search" aria-label="ابحث عن صنف" placeholder="ابحث عن صنف..." oninput="renderItems(false)"><button class="light" onclick="shareList()">مشاركة</button></div><div class="chips" id="statusChips"><button class="chip active" data-status="all">الكل</button><button class="chip" data-status="open">غير مكتمل</button><button class="chip" data-status="done">تم الشراء</button></div><div class="chips" id="categoryChips"></div><div class="checkout" id="checkout" aria-live="polite" hidden><strong>المتبقي في القائمة</strong><p id="checkoutSummary"></p></div><div class="checkout" id="deleteUndo" hidden><span role="status" id="deleteUndoStatus"></span> <button id="undoDelete" type="button" class="light" onclick="undoLastDelete()">تراجع عن الحذف</button></div><div class="items" id="itemsList"></div></div><div><div class="panel"><div class="title"><h3>أكثر التصنيفات</h3></div><div id="categoryBars"></div></div></div></div></section>
+</details><div class="dashboard"><div class="panel"><div class="title"><h2>قائمة اليوم</h2><button id="addItem" onclick="openItemModal()">+ إضافة صنف</button></div><details id="batchItems">
+<summary>إضافة عدة أصناف</summary>
+<form id="batchForm"><label for="batchInput">اكتب أو الصق صنفًا في كل سطر</label>
+<p class="muted" id="batchHelp">الكمية 1 لكل صنف، والسعر غير محدد. تُتجاوز الأسماء المكررة وما هو موجود ضمن الأصناف المتبقية.</p>
+<textarea id="batchInput" rows="4" maxlength="8000" aria-describedby="batchHelp" placeholder="حليب&#10;خبز&#10;أرز"></textarea>
+<ul id="batchPreview" aria-label="الأصناف الجاهزة للإضافة"></ul>
+<label for="batchCategory">التصنيف</label> <select id="batchCategory"></select>
+<p role="status" id="batchStatus" class="muted"></p>
+<button id="batchSubmit" type="submit" disabled>إضافة إلى القائمة</button></form></details>
+<div class="progressWrap" role="progressbar" aria-label="نسبة الإنجاز" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress" id="mainProgress"></div></div><div class="toolbar"><input id="searchInput" type="search" aria-label="ابحث عن صنف" placeholder="ابحث عن صنف..." oninput="renderItems(false)"><button class="light" onclick="shareList()">مشاركة</button></div><div class="chips" id="statusChips"><button class="chip active" data-status="all">الكل</button><button class="chip" data-status="open">غير مكتمل</button><button class="chip" data-status="done">تم الشراء</button></div><div class="chips" id="categoryChips"></div><div class="checkout" id="checkout" aria-live="polite" hidden><strong>المتبقي في القائمة</strong><p id="checkoutSummary"></p></div><div class="checkout" id="deleteUndo" hidden><span role="status" id="deleteUndoStatus"></span> <button id="undoDelete" type="button" class="light" onclick="undoLastDelete()">تراجع عن الحذف</button></div><div class="items" id="itemsList"></div></div><div><div class="panel"><div class="title"><h3>أكثر التصنيفات</h3></div><div id="categoryBars"></div></div></div></div></section>
 <section id="stats"><div class="panel"><div class="title"><h2>الإحصائيات</h2></div><div class="statsGrid"><div class="bigStat"><span class="muted">غير مكتمل</span><b id="openTotal">0</b></div><div class="bigStat"><span class="muted">مكتمل</span><b id="doneTotal">0</b></div><div class="bigStat"><span class="muted">متوسط قيمة الأصناف المسعّرة</span><b id="avgPrice">0</b></div><div class="bigStat"><span class="muted">أكثر تصنيف</span><b id="topCategory">-</b></div></div></div><div class="panel"><div class="title"><h3>توزيع القائمة</h3></div><div id="statsBars"></div></div></section>
 <section id="settings">
 <details class="panel iphoneHelp"><summary>استخدام القائمة من شاشة iPhone الرئيسية</summary><p class="muted">افتح رابط القائمة في Safari، اختر «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». احتفظ بنسخة JSON قبل نقل بياناتك إلى جهاز أو متصفح آخر.</p></details>
@@ -139,7 +152,7 @@ function totals(){
   }
   return {n,d,known,unpriced:n-known,total,doneT,openT,p:n?Math.round(d/n*100):0};
 }
-function init(){categoryChips.innerHTML='<button class="chip active" data-cat="all">كل التصنيفات</button>'+cats.map(c=>`<button class="chip" data-cat="${c.id}">${c.icon} ${c.name}</button>`).join('');itemCategory.innerHTML=cats.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');document.querySelectorAll('#statusChips .chip').forEach(b=>b.onclick=()=>{state.filter.status=b.dataset.status;activate();renderItems()});document.querySelectorAll('#categoryChips .chip').forEach(b=>b.onclick=()=>{state.filter.category=b.dataset.cat;activate();renderItems()});document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.tab));listName.value=state.settings.listName;currency.value=state.settings.currency;sortMode.value=state.settings.sortMode;reminderEnabled.checked=state.settings.reminderEnabled;reminderTime.value=state.settings.reminderTime;if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminder()});window.addEventListener('focus',checkReminder);scheduleReminderChecks();updateNotificationStatus();renderAll()}
+function init(){wireBatch();categoryChips.innerHTML='<button class="chip active" data-cat="all">كل التصنيفات</button>'+cats.map(c=>`<button class="chip" data-cat="${c.id}">${c.icon} ${c.name}</button>`).join('');itemCategory.innerHTML=cats.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');document.querySelectorAll('#statusChips .chip').forEach(b=>b.onclick=()=>{state.filter.status=b.dataset.status;activate();renderItems()});document.querySelectorAll('#categoryChips .chip').forEach(b=>b.onclick=()=>{state.filter.category=b.dataset.cat;activate();renderItems()});document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.tab));listName.value=state.settings.listName;currency.value=state.settings.currency;sortMode.value=state.settings.sortMode;reminderEnabled.checked=state.settings.reminderEnabled;reminderTime.value=state.settings.reminderTime;if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReminder()});window.addEventListener('focus',checkReminder);scheduleReminderChecks();updateNotificationStatus();renderAll()}
 function activate(){document.querySelectorAll('#statusChips .chip').forEach(b=>b.classList.toggle('active',b.dataset.status===state.filter.status));document.querySelectorAll('#categoryChips .chip').forEach(b=>b.classList.toggle('active',b.dataset.cat===state.filter.category))}
 function showTab(id){document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>{t.classList.remove('active');t.removeAttribute('aria-current')});$(id).classList.add('active');const tab=document.querySelector(`.tab[data-tab="${id}"]`);tab.classList.add('active');tab.setAttribute('aria-current','page');if(id==='settings')updateNotificationStatus();renderAll()}
 let budgetEditorKey='';
@@ -176,7 +189,48 @@ function visible(){let q=(searchInput?.value||'').trim().toLowerCase(),a=[...sta
 function renderItems(refreshOverview=true){let a=visible();if(!a.length){itemsList.innerHTML='<div class="empty"><div class="emptyIcon">🛍️</div><b>لا توجد عناصر هنا</b><div class="muted">أضف أول صنف أو غيّر البحث والفلترة.</div></div>'}else itemsList.innerHTML=a.map(i=>{let c=cat(i.cat),tot=itemAmount(i);return `<article class="item ${i.done?'done':''}" style="--cat:${c.color}"><button class="check" aria-label="تم الشراء" aria-pressed="${i.done}" onclick="toggleDone(${i.id})">✓</button><div><div class="name">${esc(i.name)}</div><div class="meta"><span class="badge">${c.icon} ${c.name}</span><span class="badge">الكمية: ${i.qty}</span><span class="badge">${i.priceKnown===false?'لم يُحدَّد السعر':money(tot)}</span>${i.note?`<span class="badge">📝 ${esc(i.note)}</span>`:''}</div></div><div class="actions"><button class="iconBtn" aria-label="تعديل الصنف" onclick="editItem(${i.id})">✏️</button><button class="iconBtn" aria-label="حذف الصنف" onclick="deleteItem(${i.id})">🗑️</button></div></article>`}).join('');if(refreshOverview){renderSummary();renderBars();renderStats()}}
 function renderBars(){let stats=cats.map(c=>({c,count:state.items.filter(i=>i.cat===c.id).length})),max=Math.max(1,...stats.map(s=>s.count));categoryBars.innerHTML=stats.filter(s=>s.count).map(s=>`<div class="barRow"><div class="barTop"><span>${s.c.icon} ${s.c.name}</span><span>${s.count}</span></div><div class="bar"><span style="width:${s.count/max*100}%;background:${s.c.color}"></span></div></div>`).join('')||'<div class="muted">لا توجد بيانات بعد.</div>'}
 function renderStats(){let t=totals();openTotal.textContent=money(t.openT);doneTotal.textContent=money(t.doneT);avgPrice.textContent=t.known?money(t.total/t.known):'—';let counts=cats.map(c=>({c,count:state.items.filter(i=>i.cat===c.id).length})).sort((a,b)=>b.count-a.count);topCategory.textContent=counts[0]?.count?counts[0].c.name:'-';let max=Math.max(1,...counts.map(s=>s.count));statsBars.innerHTML=counts.filter(s=>s.count).map(s=>`<div class="barRow"><div class="barTop"><span>${s.c.icon} ${s.c.name}</span><span>${s.count}</span></div><div class="bar"><span style="width:${s.count/max*100}%;background:${s.c.color}"></span></div></div>`).join('')||'<div class="muted">أضف عناصر لتظهر الإحصائيات.</div>'}
-function renderAll(){activate();renderItems();renderRepeatPlan()}
+function renderAll(){activate();renderItems();renderRepeatPlan();renderBatch(false)}
+function batchKey(name){return name.normalize('NFC').replace(/\s+/gu,' ').trim().toLocaleLowerCase('ar')}
+function readBatch(){
+ const seen=new Set(state.items.filter(i=>!i.done).map(i=>batchKey(String(i.name??''))));
+ const names=[];let duplicates=0,invalid=0;
+ for(const line of $('batchInput').value.split(/\r?\n/u)){
+  const name=line.trim().replace(/^(?:[•▪◦●✓]\s*|[-*]\s+|[0-9٠-٩۰-۹]+[.)-]\s+)/u,'').trim();
+  if(!name)continue;
+  if(name.length>120){invalid++;continue}
+  const key=batchKey(name);if(seen.has(key)){duplicates++;continue}
+  seen.add(key);names.push(name);
+ }
+ return {names,duplicates,invalid};
+}
+function renderBatch(showStatus=true){
+ const {names,duplicates,invalid}=readBatch(),list=$('batchPreview');
+ list.replaceChildren(...names.slice(0,50).map(name=>{const li=document.createElement('li');li.textContent=name;return li}));
+ $('batchSubmit').disabled=invalid>0||names.length>50||!names.length;
+ if(showStatus){
+  const parts=[names.length?names.length+' صنف جاهز':'لا أصناف جديدة'];
+  if(duplicates)parts.push(duplicates+' متكرر تم تجاوزه');
+  if(invalid)parts.push(invalid+' سطر يتجاوز 120 حرفًا');
+  if(names.length>50)parts.push('الحد 50 صنفًا في الدفعة');
+  $('batchStatus').textContent=parts.join(' · ');
+ }
+}
+function wireBatch(){
+ const select=$('batchCategory');
+ for(const c of [cats.at(-1),...cats.slice(0,-1)])select.add(new Option(c.name,c.id));
+ $('batchInput').addEventListener('input',()=>renderBatch());
+ $('batchForm').onsubmit=e=>{
+  e.preventDefault();
+  const {names,invalid}=readBatch();
+  if(!names.length||invalid||names.length>50){renderBatch();return}
+  const created=Date.now(),used=new Set(state.items.map(i=>i.id));let id=created;
+  const category=cat($('batchCategory').value).id;
+  const added=names.map(name=>{while(used.has(id))id++;used.add(id);return {id:id++,name,qty:1,price:0,priceKnown:false,cat:category,note:'',done:false,created}});
+  if(!commitState({...state,items:[...added,...state.items]},m=>{$('batchStatus').textContent=m}))return;
+  $('batchInput').value='';$('batchStatus').textContent='تمت إضافة '+added.length+' صنف.';
+  renderAll();
+ };
+}
 function openItemModal(){clearItemError(itemQty);clearItemError(itemPrice);modalTitle.textContent='إضافة صنف';editId.value='';itemName.value='';itemQty.value=1;itemPrice.value='';itemCategory.value='other';itemNote.value='';itemModal.classList.add('show');itemName.focus({preventScroll:true})}function closeItemModal(){itemModal.classList.remove('show')}
 function clearItemError(field){
   field.removeAttribute('aria-invalid');

@@ -1,5 +1,5 @@
 const CACHE_PREFIX='smart-shopping-pwa-';
-const CACHE_NAME=CACHE_PREFIX+'v17-ios-backup-merge';
+const CACHE_NAME=CACHE_PREFIX+'v18-ios-batch-capture';
 const ASSETS=['./calendar-reminder.js','./recurring-list.js','./shopping-budget.js','./','./index.html','./explapp-base.v1.css', './explapp-ui.v1.mjs','./manifest.json','./icon-192.png','./icon-512.png','./safari-mode.js','./shopping-quality.js?pricing=9'];
 
 self.addEventListener('install',event=>{
