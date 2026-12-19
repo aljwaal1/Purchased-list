@@ -5,6 +5,8 @@
   "files": [
     "calendar-reminder.js",
     "explapp-base.v1.css",
+    "explapp-reminders.css",
+    "explapp-reminders.js",
     "explapp-ui.v1.mjs",
     "icon-192.png",
     "icon-512.png",
